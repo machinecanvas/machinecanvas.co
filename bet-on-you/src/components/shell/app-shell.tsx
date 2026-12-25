@@ -20,7 +20,7 @@ const NAV = [
 export function Wordmark() {
   return (
     <span className="font-heading text-3xl font-black whitespace-nowrap">
-      Bet On <span className="bg-slip px-1.5 text-slip-ink">You</span>
+      Bet On <span className="bg-steel px-1.5 text-chalk">You</span>
     </span>
   );
 }
@@ -36,7 +36,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r bg-felt p-4 lg:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col bg-slip p-4 text-slip-ink lg:flex">
         <Link href="/" className="mb-8 px-2"><Wordmark /></Link>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-1">
           {NAV.map((n) => <NavLink key={n.href} {...n} active={path === n.href} badge={n.href === "/payouts" ? ready.length : 0} side />)}
@@ -47,17 +47,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 border-b bg-turf">
+        <header className="sticky top-0 z-30 bg-slip text-slip-ink">
           <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 lg:justify-end">
             <Link href="/" className="mr-auto lg:hidden"><Wordmark /></Link>
-            <Link href="/form" className="flex h-10 items-center gap-1.5 rounded-lg bg-felt px-2.5" aria-label={`${streak} day streak`}>
+            <Link href="/form" className="flex h-10 items-center gap-1.5 rounded-lg bg-slip-shade px-2.5" aria-label={`${streak} day streak`}>
               <Flame streak={streak} className="size-5" />
               <span className="figures text-2xl">{streak}</span>
             </Link>
-            <Link href="/form" className="flex h-10 items-center rounded-lg bg-felt px-2.5" aria-label={`Your price is ${price.label}`}>
-              <span className="figures text-2xl text-hot">{price.label}</span>
+            <Link href="/form" className="flex h-10 items-center rounded-lg bg-slip-shade px-2.5" aria-label={`Your price is ${price.label}`}>
+              <span className="figures text-2xl text-steel">{price.label}</span>
             </Link>
-            <Link href="/settings" className="grid size-10 place-items-center rounded-lg text-chalk-dim lg:hidden" aria-label="Settings"><Settings className="size-5" /></Link>
+            <Link href="/settings" className="grid size-10 place-items-center rounded-lg lg:hidden" aria-label="Settings"><Settings className="size-5" /></Link>
           </div>
         </header>
         {isDemo && (
@@ -82,15 +82,15 @@ function NavLink({ href, label, icon: Icon, active, badge, side }: (typeof NAV)[
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex items-center font-bold text-chalk-dim transition-colors hover:text-chalk",
-        side ? "h-12 gap-3 rounded-lg px-3" : "h-16 flex-col justify-center gap-1 text-[13px]",
-        active && (side ? "bg-slip text-slip-ink hover:text-slip-ink" : "text-hot hover:text-hot"),
+        "relative flex items-center font-bold transition-colors",
+        side ? "h-12 gap-3 rounded-lg px-3 text-slip-ink hover:bg-slip-shade" : "h-16 flex-col justify-center gap-1 text-[13px] text-chalk-dim",
+        active && (side ? "bg-steel text-chalk hover:bg-steel" : "text-hot"),
       )}
     >
       <Icon className="size-5" aria-hidden />
       {label}
       {badge > 0 && (
-        <span className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-steel px-1 text-[13px] text-slip-ink", side ? "ml-auto" : "absolute top-1.5 left-1/2 ml-2")}>
+        <span className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-steel px-1 text-[13px] text-chalk", side ? "ml-auto" : "absolute top-1.5 left-1/2 ml-2")}>
           {badge}<span className="sr-only"> ready to collect</span>
         </span>
       )}

@@ -50,7 +50,7 @@ function Ticket({ voucher: v }: { voucher: Voucher }) {
   const collect = useGame((s) => s.collect);
   const [torn, setTorn] = useState(false);
   const weekly = v.tier === "weekly";
-  const bg = weekly ? "bg-steel text-slip-ink" : "bg-slip text-slip-ink";
+  const bg = weekly ? "bg-steel text-chalk" : "bg-slip text-slip-ink";
   return (
     <motion.li layout exit={{ opacity: 0, y: 24 }} className="flex">
       <motion.div animate={torn ? { x: -10, rotate: -3 } : {}} className={`min-w-0 flex-1 rounded-l-xl p-5 ${bg}`}>

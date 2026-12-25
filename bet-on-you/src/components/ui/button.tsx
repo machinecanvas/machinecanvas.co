@@ -9,7 +9,7 @@ const buttonVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-slip-shade",
         /* On the slip, where the default would vanish. */
-        paper: "bg-felt text-slip-ink hover:bg-turf",
+        paper: "bg-steel text-chalk hover:brightness-95",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:

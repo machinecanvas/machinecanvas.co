@@ -7,26 +7,26 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * One look, always bright: winning green on white and pale mint, sky blue for the
- * big moments, a warm flame for streaks. Flat colour only, no gradients. The
- * darkest thing on screen is the evergreen ink.
+ * Laid out like a high-street bookie: solid green bars and slip, white panels on
+ * a neutral page, and one bright lime kept for the thing to tap or celebrate.
+ * Flat colour only, no gradients.
  */
 :root {
   color-scheme: light;
 
-  --turf: #e4fbee;
+  --turf: #eceff0;
   --felt: #ffffff;
-  --felt-raised: #d2f6e1;
-  --rail: #b4e8cb;
-  --chalk: #05402d;
-  --chalk-dim: #38695a;
-  --slip: #2fe38c;
-  --slip-shade: #1fd27c;
-  --slip-ink: #05402d;
-  --slip-dim: #0a5239;
-  --pen: #007a4a;
-  --hot: #00744a;
-  --steel: #a5e3ff;
+  --felt-raised: #e4e9e8;
+  --rail: #d0d9d6;
+  --chalk: #0b3324;
+  --chalk-dim: #4c625a;
+  --slip: #067a43;
+  --slip-shade: #056537;
+  --slip-ink: #ffffff;
+  --slip-dim: #d9f7e6;
+  --pen: #067a43;
+  --hot: #067a43;
+  --steel: #a6f04c;
   --flame: #ff7d1f;
   --flame-core: #ffd9a3;
 
@@ -46,7 +46,7 @@
   --accent-foreground: var(--chalk);
   --destructive: #96376a;
   --border: var(--rail);
-  --input: #58937a;
+  --input: #748a81;
   --ring: var(--hot);
   --radius: 0.75rem;
 }
@@ -140,7 +140,7 @@
   background: var(--slip);
   color: var(--slip-ink);
   :focus-visible {
-    outline-color: var(--pen);
+    outline-color: var(--steel);
   }
 }
 
@@ -166,7 +166,7 @@
   animation: one-away 1.4s ease-in-out infinite;
 }
 @keyframes one-away {
-  50% { background-color: #a5e3ff; }
+  50% { background-color: #04502c; }
 }
 
 /* Force flowing from you to the reward. */

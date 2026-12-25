@@ -16,8 +16,8 @@ export function Pull({ done, need, icon }: { done: number; need: number; icon: R
     <div className="relative h-16" aria-hidden>
       <motion.div className="absolute inset-y-0" initial={false} animate={{ left: inset, right: inset }} transition={SPRING}>
         <FieldLines className="absolute inset-x-5 inset-y-0 h-full w-[calc(100%-2.5rem)]" strength={0.35 + pull * 0.65} />
-        <Pole className="left-0 bg-felt text-slip-ink"><User className="size-6" /></Pole>
-        <Pole className="right-0 bg-steel text-slip-ink"><RewardIcon name={icon} className="size-6" /></Pole>
+        <Pole className="left-0 bg-felt text-chalk"><User className="size-6" /></Pole>
+        <Pole className="right-0 bg-steel text-chalk"><RewardIcon name={icon} className="size-6" /></Pole>
       </motion.div>
     </div>
   );

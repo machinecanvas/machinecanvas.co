@@ -58,7 +58,7 @@ export function WinOverlay() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 80, opacity: 0 }}
             onClick={dismiss}
-            className="fixed inset-x-4 bottom-20 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-steel p-4 text-left text-slip-ink lg:bottom-6"
+            className="fixed inset-x-4 bottom-20 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-steel p-4 text-left text-chalk lg:bottom-6"
           >
             <RewardIcon name={win.icon} className="size-7 shrink-0" />
             <span role="status" className="leading-tight"><b className="block">{win.name} unlocked</b>{win.tier === "cashout" ? "Finish the slip to upgrade it." : "Keep going for the full week."}</span>
