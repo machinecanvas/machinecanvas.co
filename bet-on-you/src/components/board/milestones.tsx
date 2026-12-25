@@ -1,5 +1,6 @@
 "use client";
 
+import { Road } from "./road";
 import { diffDays } from "@/lib/dates";
 import { useGameView } from "@/lib/use-game-view";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,12 @@ export function Milestones() {
           ))}
         </ol>
         {week >= g.milestones.length && <p className="mt-3 text-chalk-dim">First four weeks done. Keep going, or place a tougher bet.</p>}
+        {!!g.road?.length && g.months && (
+          <>
+            <h3 className="mt-7 mb-4 text-2xl">The road to it</h3>
+            <Road road={g.road} dream={g.title} months={g.months} daysIn={Math.max(0, diffDays(g.startsOn, today))} />
+          </>
+        )}
       </section>
     );
   });

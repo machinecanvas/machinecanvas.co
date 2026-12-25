@@ -24,8 +24,10 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>In a live session, the coach uses the camera to notice when you've stopped moving. Nothing is recorded or sent.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>When you say you're about to start, the coach checks whether you've set off. Your location is never saved or sent.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>In a live session, the coach uses the microphone to notice when things go quiet. Nothing is recorded or sent.</string>
+	<string>The coach uses the microphone to notice when things go quiet, before you start and while you work. Nothing is recorded or sent.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

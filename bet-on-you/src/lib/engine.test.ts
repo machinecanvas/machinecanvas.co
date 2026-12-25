@@ -238,11 +238,22 @@ describe("phone alerts", () => {
   };
   it("rings only on days with legs, for two weeks, and keeps goals off the lock screen", () => {
     const a = plannedAlerts(game, today, at(7));
-    expect(a.map((x) => new Date(x.at).getDate())).toEqual([2, 4, 9, 11]);
-    expect(new Date(a[0].at).getHours()).toBe(8);
+    const first = a.filter((x) => x.id < 200);
+    expect(first.map((x) => new Date(x.at).getDate())).toEqual([2, 4, 9, 11]);
+    expect(new Date(first[0].at).getHours()).toBe(8);
+    expect(a.find((x) => x.id === 200)!.at - first[0].at).toBe(20 * 60_000);
     expect(JSON.stringify(a)).not.toContain("Secret");
-    expect(plannedAlerts(game, today, at(9))).toHaveLength(3);
+    expect(plannedAlerts(game, today, at(9)).filter((x) => x.id < 200)).toHaveLength(3);
     expect(plannedAlerts({ ...game, settings: { ...game.settings, morningBell: false } }, today, at(7))).toEqual([]);
+  });
+  it("doesn't nag someone who's already up", () => {
+    const day = { date: today, legs: scheduledLegs(game.goals, today), placedAt: at(7) };
+    expect(plannedAlerts({ ...game, days: { [today]: day } }, today, at(7)).some((x) => x.id === 200)).toBe(false);
+  });
+  it("pushes three times after they say they're starting, and never in the demo", () => {
+    const armed = { ...game, goals: [], arming: at(10) };
+    expect(plannedAlerts(armed, today, at(10)).map((x) => (x.at - at(10)) / 60_000)).toEqual([3, 8, 15]);
+    expect(plannedAlerts({ ...armed, isDemo: true }, today, at(10))).toEqual([]);
   });
   it("says when the ice should be ready, and only while it's freezing", () => {
     const ritual = { id: "r", intention: "Secret", stage: "freezing" as const, startedAt: 0, frozenAt: at(10), doneAt: null };

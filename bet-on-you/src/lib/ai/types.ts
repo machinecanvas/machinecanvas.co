@@ -4,6 +4,8 @@ export interface PlanRequest {
   goal: string;
   minutesPerDay: number;
   daysPerWeek: number;
+  /** How long they're giving the whole dream. */
+  months: number;
 }
 
 export type PlannedLeg = Omit<Leg, "id" | "goalId">;
@@ -16,6 +18,8 @@ export interface GoalPlan {
   legs: PlannedLeg[];
   /** One line per week, for the first four weeks. */
   milestones: string[];
+  /** Three big stops between week four and the goal itself. */
+  road: string[];
   /** Something worth saying before the bet goes on, if anything. */
   note: string | null;
   /** Who wrote it: Claude, or the app's built-in templates. */

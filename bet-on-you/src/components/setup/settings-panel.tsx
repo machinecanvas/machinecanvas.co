@@ -8,10 +8,11 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { aiAvailable, askToNotify, isApp } from "@/lib/native";
+import { aiAvailable, isApp } from "@/lib/native";
 import { useGame } from "@/lib/store";
 import type { Goal } from "@/lib/types";
 import { useGameView } from "@/lib/use-game-view";
+import { CoachStyle, WakeUp } from "./about-you";
 import { LegEditor, legsAreValid, type DraftLeg } from "./leg-editor";
 import { RewardEditor, rewardsAreValid } from "./reward-editor";
 
@@ -21,15 +22,6 @@ export function SettingsPanel() {
   const { active } = useGameView();
   const [editing, setEditing] = useState<Goal | null>(null);
   const [confirm, setConfirm] = useState<{ title: string; body: string; action: string; run: () => void } | null>(null);
-  const [bellNote, setBellNote] = useState<string | null>(null);
-
-  const setBell = async (on: boolean) => {
-    setBellNote(null);
-    if (on) {
-      if (!(await askToNotify())) return setBellNote(isApp() ? "Notifications are off for Bet On You. Turn them on in your phone's Settings, then try again." : "Your browser is blocking notifications for this site. Allow them, then try again.");
-    }
-    updateSettings({ morningBell: on });
-  };
 
   return (
     <div className="grid gap-10">
@@ -56,13 +48,13 @@ export function SettingsPanel() {
       <Rewards key={JSON.stringify([savedRewards, savedRules])} goals={active.map((g) => g.raw)} initial={{ rewards: savedRewards, rules: savedRules }} onSave={saveRewards} />
 
       <section>
-        <h2 className="text-3xl">Morning bell</h2>
-        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 panel p-4">
-          <Label htmlFor="bell" className="flex min-h-11 items-center gap-3 text-base font-bold"><Switch id="bell" checked={settings.morningBell} onCheckedChange={setBell} /> Tell me when today&apos;s bet is live</Label>
-          <Label htmlFor="bell-time" className="flex items-center gap-3 text-base">At <Input id="bell-time" type="time" value={settings.morningTime} onChange={(e) => e.target.value && updateSettings({ morningTime: e.target.value })} className="w-32" /></Label>
-          {!isApp() && <p className="basis-full text-sm text-chalk-dim">On the website this rings only while Bet On You is open in a tab.</p>}
-          {bellNote && <p className="basis-full text-destructive" role="alert">{bellNote}</p>}
-        </div>
+        <h2 className="mb-3 text-3xl">Waking up</h2>
+        <WakeUp />
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-3xl">Your coach</h2>
+        <CoachStyle />
       </section>
 
       <section>
@@ -80,12 +72,18 @@ export function SettingsPanel() {
       )}
 
       <section>
+        <h2 className="text-3xl">Free and Plus</h2>
+        <p className="mt-2 text-chalk-dim">One dream is free, for good. Plus will cost about as much as a coffee.</p>
+        <Link href="/plus" className={buttonVariants({ variant: "outline", className: "mt-3" })}>See what&apos;s in each</Link>
+      </section>
+
+      <section>
         <h2 className="text-3xl">Your data</h2>
         <p className="mt-2 text-chalk-dim">Everything is saved on this device only.{aiAvailable() && " If you allow it, Claude also gets the goal or task it needs to help you."}</p>
         {aiAvailable() && (
           <div className="mt-3 panel p-4">
             <Label htmlFor="ai" className="flex min-h-11 items-center gap-3 text-base font-bold"><Switch id="ai" checked={settings.aiConsent === true} onCheckedChange={(on) => updateSettings({ aiConsent: on })} /> Let Claude write my steps and coach me</Label>
-            <p className="mt-1 text-sm text-chalk-dim">Sends Anthropic your goal, free time, &quot;I am&quot; line and current task. Never your name, rewards, evidence or history. Anthropic may keep it for 30 days.</p>
+            <p className="mt-1 text-sm text-chalk-dim">Sends Anthropic your goal, free time, how long you&apos;re giving it, &quot;I am&quot; line and current task. Never your name, rewards, evidence or history. Anthropic may keep it for 30 days.</p>
           </div>
         )}
         <Button variant="destructive" className="mt-3" onClick={() => setConfirm({ title: "Clear everything?", body: "This deletes your goals, history, streak, payouts and evidence from this device. It can't be undone.", action: "Clear everything", run: () => { reset(); router.push("/"); } })}>Clear everything</Button>

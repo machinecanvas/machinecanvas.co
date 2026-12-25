@@ -46,9 +46,11 @@ interface GameState extends GameData {
   today: DateKey;
   /** A reward just won, waiting for its moment on screen. */
   win: Voucher | null;
+  /** When they said they were about to start, until they do. Not saved. */
+  arming: number | null;
 
   sync: () => void;
-  placeGoal: (name: string, plan: GoalPlan, raw: string, startsOn: DateKey, rewards: Rewards, rules: Rules) => void;
+  placeGoal: (name: string, plan: GoalPlan, raw: string, months: number, startsOn: DateKey, rewards: Rewards, rules: Rules) => void;
   updateStatement: (goalId: string, statement: string) => void;
   updateLegs: (goalId: string, legs: (PlannedLeg & { id?: string })[]) => void;
   archiveGoal: (goalId: string) => void;
@@ -57,6 +59,7 @@ interface GameState extends GameData {
   toggleLeg: (date: DateKey, legId: string) => void;
   collect: (voucherId: string) => void;
   dismissWin: () => void;
+  arm: (since: number | null) => void;
   seeMorning: () => void;
   open: () => void;
   startRitual: (intention: string, why: string) => void;
@@ -89,7 +92,7 @@ export const emptyGame = (): GameData => ({
   days: {},
   vouchers: [],
   startDate: null,
-  settings: { name: "", morningTime: "08:00", morningBell: false, coachVoice: false, quiet: false, aiConsent: null },
+  settings: { name: "", morningTime: "08:00", morningBell: false, coachVoice: false, tone: "cheeky", excuse: null, quiet: false, aiConsent: null },
   isDemo: false,
   morningSeen: null,
   openedOn: null,
@@ -128,6 +131,7 @@ export const useGame = create<GameState>()(
       ...emptyGame(),
       today: "",
       win: null,
+      arming: null,
 
       sync: () => {
         const today = toKey(new Date());
@@ -139,7 +143,7 @@ export const useGame = create<GameState>()(
         }
       },
 
-      placeGoal: (name, plan, raw, startsOn, rewards, rules) => {
+      placeGoal: (name, plan, raw, months, startsOn, rewards, rules) => {
         // Placing your own goal clears the demo out of the way first.
         const base = get().isDemo ? emptyGame() : get();
         const { today } = get();
@@ -153,11 +157,13 @@ export const useGame = create<GameState>()(
           startsOn,
           legs: plan.legs.map((l) => ({ ...l, id: newId(), goalId })),
           milestones: plan.milestones,
+          road: plan.road,
+          months,
           archived: false,
         };
         const goals = [...base.goals, goal];
         const startDate = base.startDate && base.startDate < startsOn ? base.startDate : startsOn;
-        set({ ...base, settings: { ...base.settings, name, aiConsent: get().settings.aiConsent }, goals, rewards, rules, startDate, isDemo: false, morningSeen: today, openedOn: today });
+        set({ ...base, settings: { ...get().settings, name }, goals, rewards, rules, startDate, isDemo: false, morningSeen: today, openedOn: today });
         if (startDate <= today) set((s) => ({ days: fillDays(s.days, goals, startDate, today) }));
         set((s) => withGoals(s, goals));
       },
@@ -203,6 +209,7 @@ export const useGame = create<GameState>()(
           vouchers: s.vouchers.map((v) => (v.id === voucherId && !v.claimedAt ? { ...v, claimedAt: Date.now() } : v)),
         })),
 
+      arm: (arming) => set({ arming }),
       dismissWin: () => set({ win: null }),
       open: () => set((s) => ({ openedOn: s.today })),
 
@@ -240,8 +247,8 @@ export const useGame = create<GameState>()(
     {
       name: STORAGE_KEY,
       storage: createJSONStorage(() => (isApp() ? appStorage : localStorage)),
-      version: 3,
-      // Version 1 had no name, statements or rituals. Version 2 had three more reward icons.
+      version: 4,
+      // Version 1 had no name, statements or rituals. Version 2 had three more reward icons. Version 3 had no coach style.
       migrate: (saved) => {
         const s = saved as GameData;
         const blank = emptyGame();

@@ -19,18 +19,18 @@ export function LegEditor({ legs, onChange }: { legs: DraftLeg[]; onChange: (leg
     <div>
       <ul className="grid gap-3">
         {legs.map((leg, i) => (
-          <li key={leg.id ?? i} className="panel p-4">
+          <li key={leg.id ?? i} className="min-w-0 panel p-4">
             <div className="flex gap-2">
               <Textarea id={`leg-${i}`} aria-label={`Leg ${i + 1}`} value={leg.title} maxLength={90} placeholder="What needs doing?" onChange={(e) => patch(i, { title: e.target.value })} rows={1} className="min-h-11 resize-none font-bold" />
               <Button variant="ghost" size="icon" onClick={() => onChange(legs.filter((_, j) => j !== i))} aria-label={`Remove leg ${i + 1}`}><X /></Button>
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex gap-1" role="group" aria-label={`Days for leg ${i + 1}`}>
+              <div className="flex max-w-full gap-1" role="group" aria-label={`Days for leg ${i + 1}`}>
                 {WEEK.map(([d, letter, name]) => {
                   const on = leg.days.includes(d);
                   return (
                     <button key={d} type="button" aria-pressed={on} aria-label={name} onClick={() => patch(i, { days: on ? leg.days.filter((x) => x !== d) : [...leg.days, d] })}
-                      className={cn("h-11 w-9 rounded-md font-bold", on ? "bg-slip text-slip-ink" : "bg-felt-raised text-chalk-dim")}>
+                      className={cn("h-11 w-9 min-w-0 shrink rounded-md font-bold", on ? "bg-slip text-slip-ink" : "bg-felt-raised text-chalk-dim")}>
                       {letter}
                     </button>
                   );

@@ -3,14 +3,15 @@ import { fitPlan, type PlanDraft } from "./claude-planner";
 import { coachLine } from "./coach";
 
 const leg = { title: "Sketch the front page", minutes: 22, effort: 2 as const, days: [1, 3, 9], tip: "Rough is fine.", starter: "Draw a box." };
-const draft: PlanDraft = { declined: null, title: "Open a bakery", statement: "I run my own bakery", category: "Business", legs: [leg], milestones: ["a", "b", "c", "d", "e"], note: null };
-const req = { goal: "open a bakery in Leeds", minutesPerDay: 30, daysPerWeek: 5 };
+const draft: PlanDraft = { declined: null, title: "Open a bakery", statement: "I run my own bakery", category: "Business", legs: [leg], milestones: ["a", "b", "c", "d", "e"], road: ["r1", "r2", "r3", "r4"], note: null };
+const req = { goal: "open a bakery in Leeds", minutesPerDay: 30, daysPerWeek: 5, months: 12 };
 
 describe("fitPlan", () => {
   it("rounds minutes, drops days they aren't free, and keeps four milestones", () => {
     const p = fitPlan(draft, req);
     expect(p.legs[0]).toMatchObject({ minutes: 20, days: [1, 3] });
     expect(p.milestones).toHaveLength(4);
+    expect(p.road).toEqual(["r1", "r2", "r3"]);
     expect(p.source).toBe("claude");
   });
   it("never schedules more than the day allows", () => {

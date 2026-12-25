@@ -8,9 +8,12 @@ import { Choice } from "@/components/choice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { coachLine, type CoachCue, type CoachScript } from "@/lib/ai/coach";
 import { aiAvailable, postJson } from "@/lib/native";
+import { speak } from "@/lib/speak";
 import { useGame } from "@/lib/store";
 import { useGameView } from "@/lib/use-game-view";
 import { cn } from "@/lib/utils";
+import { GetGoing } from "./get-going";
+import { Toggle } from "./toggle";
 import { useSensors } from "./use-sensors";
 
 /** How long before the coach checks in. Longer with no camera or mic to go on. */
@@ -41,6 +44,7 @@ export function LiveMode() {
   const open = log?.legs.filter((l) => !l.doneAt) ?? [];
   const [picked, setPicked] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [arming, setArming] = useState(false);
   const [now, setNow] = useState(0);
   const [line, setLine] = useState("");
   const [asking, setAsking] = useState(false);
@@ -57,14 +61,14 @@ export function LiveMode() {
   const left = session ? session.totalMs - elapsed : 0;
   const running = !!session?.runningSince;
 
+  const tell = (text: string) => {
+    setLine(text);
+    speak(text, useGame.getState().settings.coachVoice);
+  };
   const say = (cue: CoachCue, count = 0) => {
     if (!leg) return;
     const text = coachLine(cue, leg, count, script.current);
-    setLine(text);
-    if (useGame.getState().settings.coachVoice && "speechSynthesis" in window) {
-      speechSynthesis.cancel();
-      speechSynthesis.speak(new SpeechSynthesisUtterance(text));
-    }
+    tell(text);
   };
   const notice = useEffectEvent(say);
 
@@ -123,6 +127,7 @@ export function LiveMode() {
   const start = () => {
     if (!leg) return;
     const t = Date.now();
+    setArming(false);
     said.current = { halfway: false, time: false, quiet: 0, away: 0, stuck: 0 };
     lastSeen.current = t;
     setNow(t);
@@ -130,6 +135,11 @@ export function LiveMode() {
     setSession({ legId: leg.legId, totalMs: leg.minutes * 60_000, bankedMs: 0, runningSince: t });
     say("start");
     void fetchScript(leg.legId);
+  };
+  const arm = () => {
+    lastSeen.current = Date.now();
+    setArming(true);
+    tell(`Right, "${leg?.title}". I'm watching the clock.`);
   };
   const pause = () => {
     setSession((s) => s && { ...s, bankedMs: elapsed, runningSince: null });
@@ -173,6 +183,9 @@ export function LiveMode() {
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
+      {arming && !session ? (
+        <GetGoing key={leg.legId} leg={leg} listening={on.mic} lastHeard={lastSeen} line={line} onSay={tell} onStart={start} onCancel={() => { setArming(false); setLine(""); }} />
+      ) : (
       <section className="panel p-5 sm:p-7" aria-label="Session">
         <Drip mood={running ? "cheer" : "happy"} hat={hat} className="float-right w-24 sm:w-32" />
         <div className="flex items-center gap-2 font-bold">
@@ -188,7 +201,10 @@ export function LiveMode() {
         </div>
         <div className="mt-6 flex flex-wrap gap-3">
           {!session ? (
-            <Button size="lg" onClick={start}><Play className="fill-current" /> Go live</Button>
+            <>
+              <Button size="lg" onClick={start}><Play className="fill-current" /> Go live</Button>
+              <Button size="lg" variant="outline" onClick={arm}>I&apos;m putting it off</Button>
+            </>
           ) : (
             <>
               <Button size="lg" onClick={land}>Land this leg</Button>
@@ -206,12 +222,14 @@ export function LiveMode() {
           </div>
         )}
       </section>
+      )}
 
       <div className="grid gap-5">
+        {(!arming || session) && (
         <section className="slip-paper rounded-xl p-5" aria-label="Coach">
           <h2 className="text-2xl">Your coach</h2>
           <p className="mt-2 min-h-14 text-lg leading-snug" role="status">
-            {line || "Go live and I'll keep you company. If you stall, I'll check in."}
+            {line || "Go live and I'll keep you company. Dragging your feet? Tell me, and I'll get you moving."}
           </p>
           {session && running && (
             <div className="mt-4 flex flex-wrap gap-2">
@@ -221,6 +239,7 @@ export function LiveMode() {
             </div>
           )}
         </section>
+        )}
 
         <section className="panel p-5" aria-label="Accountability">
           <h2 className="text-2xl">Keep an eye on me</h2>
@@ -245,13 +264,4 @@ export function LiveMode() {
 
 function PaperButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return <Button variant="paper" onClick={onClick}>{children}</Button>;
-}
-
-function Toggle({ on, onClick, label, icons: [On, Off] }: { on: boolean; onClick: () => void; label: string; icons: [typeof Mic, typeof Mic] }) {
-  const Icon = on ? On : Off;
-  return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={cn("grid h-18 place-items-center content-center gap-1 rounded-lg font-bold transition-colors", on ? "bg-steel text-chalk" : "bg-felt-raised")}>
-      <Icon className="size-5" aria-hidden />{label}
-    </button>
-  );
 }

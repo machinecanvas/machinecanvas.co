@@ -26,7 +26,12 @@ export interface Goal {
   category: string;
   startsOn: DateKey;
   legs: Leg[];
+  /** The first four weeks. */
   milestones: string[];
+  /** The big stops after that. Goals placed before this existed have none. */
+  road?: string[];
+  /** How long they've given it. */
+  months?: number;
   archived: boolean;
 }
 
@@ -89,11 +94,18 @@ export interface Sign {
   at: number;
 }
 
+/** How the coach talks to them. */
+export type Tone = "kind" | "cheeky" | "tough";
+/** What usually gets in their way. */
+export type Excuse = "phone" | "tired" | "lost" | "fear";
+
 export interface Settings {
   name: string;
   morningTime: string;
   morningBell: boolean;
   coachVoice: boolean;
+  tone: Tone;
+  excuse: Excuse | null;
   /** Sounds off. */
   quiet: boolean;
   /** Whether Claude may be sent goals and tasks. Null until they've been asked. */
