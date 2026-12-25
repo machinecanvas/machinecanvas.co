@@ -1,10 +1,11 @@
+import { preflight, withCors } from "@/lib/cors";
 import { hasClaude } from "@/lib/ai/claude";
 import { writeCoachScript } from "@/lib/ai/claude-coach";
 
 export const maxDuration = 30;
 
 /** Lines for one live session. With no key or no answer the app keeps its built-in ones. */
-export async function POST(request: Request) {
+async function handle(request: Request) {
   const body = await request.json().catch(() => null);
   const text = (k: string) => (typeof body?.[k] === "string" ? body[k].trim().slice(0, 200) : "");
   const leg = { statement: text("statement"), task: text("task"), minutes: Number(body?.minutes) || 0, tip: text("tip"), starter: text("starter") };
@@ -17,3 +18,6 @@ export async function POST(request: Request) {
     return Response.json({ script: null });
   }
 }
+
+export const OPTIONS = preflight;
+export const POST = withCors(handle);

@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Choice } from "@/components/choice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { coachLine, type CoachCue, type CoachScript } from "@/lib/ai/coach";
+import { aiAvailable, postJson } from "@/lib/native";
 import { useGame } from "@/lib/store";
 import { useGameView } from "@/lib/use-game-view";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ const clock = (ms: number) => {
 export function LiveMode() {
   const { today, log, active } = useGameView();
   const voice = useGame((s) => s.settings.coachVoice);
+  const aiConsent = useGame((s) => s.settings.aiConsent);
   const { toggleLeg, updateSettings } = useGame.getState();
 
   const open = log?.legs.filter((l) => !l.doneAt) ?? [];
@@ -109,9 +111,10 @@ export function LiveMode() {
   const fetchScript = async (legId: string) => {
     script.current = null;
     latest.current = legId;
+    if (!useGame.getState().settings.aiConsent || !aiAvailable()) return;
     const statement = active.find((g) => g.id === leg?.goalId)?.statement ?? "";
-    const body = JSON.stringify({ statement, task: leg?.title, minutes: leg?.minutes, tip: leg?.tip, starter: leg?.starter });
-    const res = await fetch("/api/coach", { method: "POST", headers: { "Content-Type": "application/json" }, body }).then((r) => r.json()).catch(() => null);
+    const body = { statement, task: leg?.title, minutes: leg?.minutes, tip: leg?.tip, starter: leg?.starter };
+    const res = await postJson("/api/coach", body).then((r) => r.json()).catch(() => null);
     if (latest.current === legId) script.current = res?.script ?? null;
   };
 
@@ -230,7 +233,7 @@ export function LiveMode() {
             </div>
           )}
           {error && <p className="mt-3 text-destructive" role="alert">{error}</p>}
-          <p className="mt-3 text-sm text-chalk-dim">Camera and mic are optional. They only notice movement and sound, on this device. Nothing is recorded or sent. Your task is sent to Claude, an AI, to write what the coach says.</p>
+          <p className="mt-3 text-sm text-chalk-dim">Camera and mic are optional. They only notice movement and sound, on this device. Nothing is recorded or sent.{aiConsent && aiAvailable() ? " Your task is sent to Claude, an AI, to write what the coach says." : " The coach is built in."}</p>
         </section>
       </div>
     </div>

@@ -24,7 +24,7 @@ function Moment() {
   return (
     <DialogPrimitive.Root open onOpenChange={(o) => !o && open()}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Popup className="fixed inset-0 z-50 overflow-y-auto bg-slip text-slip-ink outline-none">
+        <DialogPrimitive.Popup className="fixed inset-0 z-50 overflow-y-auto bg-slip pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-slip-ink outline-none">
           <div className="relative isolate mx-auto flex min-h-full max-w-3xl flex-col justify-between gap-10 overflow-clip px-6 py-10 sm:justify-center">
             <FieldLines lines={9} strength={0.35} className="absolute inset-0 -z-10 size-full text-steel" />
             <p className="w-fit bg-slip pr-3 font-heading text-4xl font-extrabold">{hello}</p>

@@ -11,12 +11,15 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#067a43",
   colorScheme: "light",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-GB" className="antialiased">
-      <body className="min-h-dvh">
+      <body className="min-h-dvh pt-[env(safe-area-inset-top)]">
+        {/* Sits behind the iPhone's clock and battery, so they stay readable on every screen. */}
+        <div className="fixed inset-x-0 top-0 z-[60] h-[env(safe-area-inset-top)] bg-slip" aria-hidden />
         <AppProvider>
           <AppShell>{children}</AppShell>
         </AppProvider>

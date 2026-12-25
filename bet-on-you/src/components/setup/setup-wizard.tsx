@@ -11,11 +11,14 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { buildPlan } from "@/lib/ai/mock-planner";
+import { aiAvailable, postJson } from "@/lib/native";
 import type { GoalPlan } from "@/lib/ai/types";
 import { addDays } from "@/lib/dates";
 import { emptyGame, useGame } from "@/lib/store";
 import type { Rewards, Rules } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { AiPermission } from "./ai-permission";
 import { LegEditor, legsAreValid } from "./leg-editor";
 import { useDictation } from "./use-dictation";
 import { RewardEditor, rewardsAreValid } from "./reward-editor";
@@ -44,6 +47,7 @@ function Wizard({ onDone }: { onDone: () => void }) {
   const [daysPerWeek, setDaysPerWeek] = useState(5);
   const [plan, setPlan] = useState<GoalPlan | null>(null);
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Unset until edited here, so changes made in Settings meanwhile still show.
   const [draftRewards, setRewards] = useState<Rewards | null>(null);
@@ -59,20 +63,23 @@ function Wizard({ onDone }: { onDone: () => void }) {
 
   const compile = async () => {
     if (voice.listening) voice.toggle();
-    setBusy(true);
     setError(null);
+    if (aiAvailable() && saved.settings.aiConsent === null) return setAsking(true);
+    await write(aiAvailable() && saved.settings.aiConsent === true);
+  };
+
+  const write = async (withClaude: boolean) => {
+    const req = { goal: goal.trim(), minutesPerDay: minutes, daysPerWeek };
+    setBusy(true);
     try {
       const [res] = await Promise.all([
-        fetch("/api/plan", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ goal, minutesPerDay: minutes, daysPerWeek }),
-        }),
+        // Offline or unreachable is no reason to stop someone starting.
+        withClaude ? postJson("/api/plan", req).catch(() => null) : null,
         new Promise((r) => setTimeout(r, COMPILE_MS)),
       ]);
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error);
-      setPlan(body);
+      const body = await res?.json().catch(() => null);
+      if (res && res.status >= 400 && res.status < 500) throw new Error(body?.error);
+      setPlan(res?.ok && body ? body : buildPlan(req));
       go(1);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "Couldn't build the plan. Try again.");
@@ -93,7 +100,7 @@ function Wizard({ onDone }: { onDone: () => void }) {
   const nextLabel = [busy ? "Building your steps…" : "Build my legs", "Set my rewards", "Check the slip", "Place bet"][step];
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-4xl flex-col px-4 sm:px-6">
+    <div className="mx-auto flex min-h-[calc(100dvh-env(safe-area-inset-top))] max-w-4xl flex-col px-4 sm:px-6">
       <header className="flex h-16 items-center gap-3">
         {step === 0 ? (
           <Link href="/" className={cn(buttonVariants({ variant: "ghost", size: "icon" }))} aria-label="Leave setup"><ArrowLeft /></Link>
@@ -140,7 +147,7 @@ function Wizard({ onDone }: { onDone: () => void }) {
                 <Choice label="Days a week" value={daysPerWeek} onChange={setDaysPerWeek} options={[3, 4, 5, 6, 7].map((n) => ({ value: n, label: String(n) }))} />
               </div>
             </div>
-            <p className="mt-8 text-sm text-chalk-dim" role="status">{busy ? "This can take up to a minute. Your steps are being written for you." : "Your goal and the time you can give go to Claude, an AI by Anthropic, to write your steps. Your name doesn't."}</p>
+            {busy && saved.settings.aiConsent && aiAvailable() && <p className="mt-8 text-chalk-dim" role="status">This can take up to a minute. Your steps are being written for you.</p>}
             {error && <p className="mt-6 text-destructive" role="alert">{error}</p>}
           </>
         )}
@@ -197,7 +204,17 @@ function Wizard({ onDone }: { onDone: () => void }) {
         )}
       </main>
 
-      <footer className="sticky bottom-0 bg-turf py-4">
+      <AiPermission
+        open={asking}
+        onClose={() => setAsking(false)}
+        onAnswer={(yes) => {
+          setAsking(false);
+          saved.updateSettings({ aiConsent: yes });
+          void write(yes);
+        }}
+      />
+
+      <footer className="sticky bottom-0 bg-turf pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <Button size="lg" className="w-full" disabled={!canGo} onClick={next}>{nextLabel}</Button>
         {step === 2 && !canGo && <p className="mt-2 text-center text-chalk-dim">Set a daily and a weekly reward to carry on.</p>}
       </footer>

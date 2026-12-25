@@ -9,14 +9,13 @@ import { REWARD_ICONS, type RewardIconName, type Rewards, type Rules, type Tier 
 import { cn } from "@/lib/utils";
 
 const TIERS: { tier: Tier; title: string; hint: string; placeholder: string; optional?: boolean }[] = [
-  { tier: "daily", title: "Daily payout", hint: "For landing the day.", placeholder: "A joint, a beer, an hour of gaming" },
+  { tier: "daily", title: "Daily payout", hint: "For landing the day.", placeholder: "An hour of gaming" },
   { tier: "cashout", title: "Daily cash-out", hint: "For a day that only partly lands.", placeholder: "A fancy coffee", optional: true },
   { tier: "weekly", title: "Weekly accumulator", hint: "The big one.", placeholder: "Friday takeaway" },
   { tier: "weeklyPartial", title: "Weekly cash-out", hint: "For a decent week that fell short.", placeholder: "Film night", optional: true },
 ];
 
 const GUESS: [RegExp, RewardIconName][] = [
-  [/joint|weed|spliff|smoke|cbd/i, "leaf"], [/beer|pint|lager|drink/i, "beer"], [/wine|cocktail|gin/i, "wine"],
   [/takeaway|pizza|burger|curry|kebab|chinese|food/i, "pizza"], [/gam(e|ing)|xbox|playstation|switch/i, "game"],
   [/tv|film|movie|netflix|episode/i, "tv"], [/coffee|tea|latte/i, "coffee"], [/cake|chocolate|dessert|ice cream|sweet/i, "cake"],
   [/bath|spa|massage|lie-in|nap/i, "bath"], [/buy|shop|clothes|trainers/i, "shop"], [/gig|music|album|concert/i, "music"],
@@ -62,7 +61,7 @@ export function RewardEditor({ goals, rewards, rules, onRewards, onRules }: {
                   set({ name, ...(icon && { icon }) });
                 }} />
             </div>
-            <div className="mt-2 grid grid-cols-6 gap-1" role="group" aria-label={`Icon for ${title}`}>
+            <div className="mt-2 grid grid-cols-5 gap-1 min-[400px]:grid-cols-9" role="group" aria-label={`Icon for ${title}`}>
               {REWARD_ICONS.map((icon) => (
                 <button key={icon} type="button" aria-label={icon} aria-pressed={reward.icon === icon} onClick={() => set({ icon })}
                   className={cn("grid h-11 place-items-center rounded-md", reward.icon === icon ? "bg-felt-raised text-hot" : "text-chalk-dim hover:text-chalk")}>

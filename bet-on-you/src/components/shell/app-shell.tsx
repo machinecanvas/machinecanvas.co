@@ -31,13 +31,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isDemo = useGame((s) => s.isDemo);
   const { today, active, ready, streak, price } = useGameView();
 
-  if (!today) return <div className="grid min-h-dvh place-items-center" role="status" aria-label="Loading"><Wordmark /></div>;
+  if (!today) return <div className="grid min-h-[calc(100dvh-env(safe-area-inset-top))] place-items-center" role="status" aria-label="Loading"><Wordmark /></div>;
   if (path === "/setup") return children;
   if (!active.length && !(path === "/payouts" || path === "/settings")) return <Landing />;
 
   return (
     <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh flex-col bg-slip p-4 text-slip-ink lg:flex">
+      <aside className="sticky top-[env(safe-area-inset-top)] hidden h-[calc(100dvh-env(safe-area-inset-top))] flex-col bg-slip p-4 text-slip-ink lg:flex">
         <Link href="/" className="mb-8 px-2"><Wordmark /></Link>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-1">
           {NAV.map((n) => <NavLink key={n.href} {...n} active={path === n.href} badge={n.href === "/payouts" ? ready.length : 0} side />)}
@@ -48,7 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 bg-slip text-slip-ink">
+        <header className="sticky top-[env(safe-area-inset-top)] z-30 bg-slip text-slip-ink">
           <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 lg:justify-end">
             <Link href="/" className="mr-auto lg:hidden"><Wordmark /></Link>
             <Link href="/form" className="flex h-10 items-center gap-1.5 rounded-lg bg-slip-shade px-2.5" aria-label={`${streak} day streak`}>

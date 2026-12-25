@@ -41,6 +41,24 @@ Unticking a leg takes back an uncollected reward. Collected ones are final.
 - `src/app/api/coach/route.ts`: a task in, coach lines out
 - `src/components/`: `slip`, `board`, `payouts`, `live`, `ritual`, `you`, `setup`, `shell`, and shadcn/ui in `ui`
 
+## iPhone app
+
+`ios/` is an Xcode project made with [Capacitor](https://capacitorjs.com). The screens are bundled inside the app, so it opens offline. Building needs a Mac with Xcode, and Node 24 or newer.
+
+```
+npm install
+npm run build:app
+npm run open:app
+```
+
+In Xcode, choose your team under Signing & Capabilities, pick a phone, and press Run. Run `build:app` again after any change to `src`.
+
+- **AI:** set `NEXT_PUBLIC_API_URL` to the server's address when running `build:app`. Without it the app uses the built-in steps and never mentions Claude. The API key belongs on that server, never in the app.
+- **Permission:** nothing goes to Claude until the person says yes, and they can change it in Settings.
+- **On the phone:** `src/lib/native.ts` covers saving, vibration and notifications. `src/lib/alerts.ts` decides which notifications are waiting: two weeks of mornings, and the ice.
+- **App ID:** `com.machinecanvas.betonyou`, in `capacitor.config.ts` and the Xcode project. It can't change once the app is uploaded to App Store Connect.
+- **Before submitting:** a privacy policy page, screenshots, the age-rating questions, and an update to `PrivacyInfo.xcprivacy` if what's collected changes.
+
 ## Claude
 
 Plans (`/api/plan`) and live coach lines (`/api/coach`) are written by Claude. Put an API key from the [Claude Console](https://platform.claude.com) in `.env.local`, which git ignores, or in your host's environment variables:
@@ -52,7 +70,7 @@ ANTHROPIC_API_KEY=...
 - **No key, or Claude can't be reached:** the app uses its built-in templates and coach lines, and setup says the plan is a general one.
 - **Rules don't depend on the model:** `fitPlan` holds every plan to the person's time and days, and the alcohol and gambling warnings are the app's own.
 - **Goals that could hurt someone** get a message, not a plan.
-- **What's sent:** the goal, minutes and free days for a plan; the "I am" line and the task for the coach. Never the name, rewards or history. This model needs 30-day data retention.
+- **What's sent**, once the person agrees: the goal, minutes and free days for a plan; the "I am" line and the task for the coach. Never the name, rewards or history. This model needs 30-day data retention.
 - **Cost:** both routes are open to anyone who can open the site, and each call is billed. Set a monthly spend limit in the Console, and add rate limiting before sharing it widely.
 
 ## Still simulated

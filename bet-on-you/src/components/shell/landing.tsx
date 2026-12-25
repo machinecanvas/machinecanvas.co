@@ -22,7 +22,7 @@ export function Landing() {
 
   return (
     <div className="overflow-clip bg-slip text-slip-ink">
-    <main className="relative isolate mx-auto overflow-x-clip grid min-h-dvh max-w-6xl grid-rows-[auto_1fr] px-5 py-6">
+    <main className="relative isolate mx-auto overflow-x-clip grid min-h-[calc(100dvh-env(safe-area-inset-top))] max-w-6xl grid-rows-[auto_1fr] px-5 py-6">
       <div className="flex items-center justify-between">
         <Wordmark />
         {returning && <Link href="/payouts" className="font-bold underline underline-offset-4">Your payouts</Link>}

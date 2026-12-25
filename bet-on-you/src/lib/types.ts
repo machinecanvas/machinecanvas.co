@@ -51,7 +51,7 @@ export interface DayLog {
 export type Tier = "daily" | "cashout" | "weekly" | "weeklyPartial";
 
 export const REWARD_ICONS = [
-  "leaf", "beer", "wine", "pizza", "game", "tv", "coffee", "cake", "bath", "shop", "music", "gift",
+  "pizza", "game", "tv", "coffee", "cake", "bath", "shop", "music", "gift",
 ] as const;
 export type RewardIconName = (typeof REWARD_ICONS)[number];
 
@@ -87,4 +87,6 @@ export interface Settings {
   morningTime: string;
   morningBell: boolean;
   coachVoice: boolean;
+  /** Whether Claude may be sent goals and tasks. Null until they've been asked. */
+  aiConsent: boolean | null;
 }

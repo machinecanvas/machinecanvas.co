@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatTime } from "@/lib/dates";
 import { activeRitual, freezeProgress, FREEZE_MS, type Ritual, type RitualStage } from "@/lib/ritual";
+import { askToNotify, buzz, isApp } from "@/lib/native";
 import { useGame } from "@/lib/store";
 import { useGameView } from "@/lib/use-game-view";
 import { useNow } from "@/lib/use-now";
@@ -73,7 +74,9 @@ export function RitualFlow() {
             ritual={current}
             now={now}
             onNext={() => {
-              navigator.vibrate?.([12, 40, 24]);
+              buzz("win");
+              // The first moment an alert is any use, so the first time to ask.
+              if (current.stage === "tray" && isApp()) void askToNotify().then(() => useGame.setState({}));
               if (current.stage === "cube") setJustDone(current.id);
               advanceRitual();
             }}

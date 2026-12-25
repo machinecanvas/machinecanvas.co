@@ -1,5 +1,6 @@
 "use client";
 
+import { isApp } from "@/lib/native";
 import { useEffect, useRef, useState } from "react";
 
 interface Recogniser {
@@ -15,7 +16,8 @@ interface Recogniser {
 type SpeechWindow = { SpeechRecognition?: new () => Recogniser; webkitSpeechRecognition?: new () => Recogniser };
 
 const getApi = () => {
-  if (typeof window === "undefined") return undefined;
+  // The iPhone keyboard has its own microphone, and in-app speech recognition is unreliable.
+  if (typeof window === "undefined" || isApp()) return undefined;
   const w = window as unknown as SpeechWindow;
   return w.SpeechRecognition ?? w.webkitSpeechRecognition;
 };

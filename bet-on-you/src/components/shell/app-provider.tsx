@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { WinOverlay } from "@/components/payouts/win-overlay";
 import { Opening } from "@/components/you/opening";
 import { STORAGE_KEY, useGame } from "@/lib/store";
+import { useAppAlerts } from "./use-app-alerts";
 import { useMorningBell } from "./use-morning-bell";
 
 /** Loads the saved game, keeps "today" right past midnight, and keeps tabs in step. */
@@ -28,6 +29,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useMorningBell();
+  useAppAlerts();
 
   return (
     <MotionConfig reducedMotion="user">

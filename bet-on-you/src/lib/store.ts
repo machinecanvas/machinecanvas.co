@@ -1,12 +1,14 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
+import { appStorage, isApp } from "./native";
 import { buildPlan } from "./ai/mock-planner";
 import type { GoalPlan, PlannedLeg } from "./ai/types";
 import { toKey } from "./dates";
 import { demoState } from "./demo";
 import { accaFor, dayProgress, fillDays, rebuildDay, settleVouchers, type Days } from "./engine";
 import { activeRitual, advance, type Ritual } from "./ritual";
-import type { DateKey, Goal, Rewards, Rules, Settings, Voucher } from "./types";
+import { REWARD_ICONS } from "./types";
+import type { Reward, DateKey, Goal, Rewards, Rules, Settings, Voucher } from "./types";
 
 export const STORAGE_KEY = "bet-on-you";
 
@@ -66,7 +68,7 @@ export const emptyGame = (): GameData => ({
   days: {},
   vouchers: [],
   startDate: null,
-  settings: { name: "", morningTime: "08:00", morningBell: false, coachVoice: false },
+  settings: { name: "", morningTime: "08:00", morningBell: false, coachVoice: false, aiConsent: null },
   isDemo: false,
   morningSeen: null,
   openedOn: null,
@@ -128,7 +130,7 @@ export const useGame = create<GameState>()(
         };
         const goals = [...base.goals, goal];
         const startDate = base.startDate && base.startDate < startsOn ? base.startDate : startsOn;
-        set({ ...base, settings: { ...base.settings, name }, goals, rewards, rules, startDate, isDemo: false, morningSeen: today, openedOn: today });
+        set({ ...base, settings: { ...base.settings, name, aiConsent: get().settings.aiConsent }, goals, rewards, rules, startDate, isDemo: false, morningSeen: today, openedOn: today });
         if (startDate <= today) set((s) => ({ days: fillDays(s.days, goals, startDate, today) }));
         set((s) => withGoals(s, goals));
       },
@@ -192,19 +194,26 @@ export const useGame = create<GameState>()(
 
       seeMorning: () => set((s) => ({ morningSeen: s.today })),
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
-      loadDemo: () => set((s) => ({ ...emptyGame(), ...demoState(s.today) })),
+      loadDemo: () => set((s) => {
+        const demo = { ...emptyGame(), ...demoState(s.today) };
+        return { ...demo, settings: { ...demo.settings, aiConsent: s.settings.aiConsent } };
+      }),
       reset: () => set({ ...emptyGame(), win: null }),
     }),
     {
       name: STORAGE_KEY,
-      version: 2,
-      // Version 1 had no name, statements or rituals.
+      storage: createJSONStorage(() => (isApp() ? appStorage : localStorage)),
+      version: 3,
+      // Version 1 had no name, statements or rituals. Version 2 had three more reward icons.
       migrate: (saved) => {
         const s = saved as GameData;
         const blank = emptyGame();
+        const icon = <T extends Reward>(r: T): T => (REWARD_ICONS.includes(r.icon) ? r : { ...r, icon: "gift" });
         return {
           ...blank,
           ...s,
+          rewards: { daily: icon(s.rewards.daily), cashout: icon(s.rewards.cashout), weekly: icon(s.rewards.weekly), weeklyPartial: icon(s.rewards.weeklyPartial) },
+          vouchers: s.vouchers.map(icon),
           settings: { ...blank.settings, ...s.settings },
           goals: s.goals.map((g) => ({ ...g, statement: g.statement ?? buildPlan({ goal: g.raw, minutesPerDay: 30, daysPerWeek: 5 }).statement })),
         };

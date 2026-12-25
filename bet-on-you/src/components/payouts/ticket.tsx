@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
+import { buzz } from "@/lib/native";
 import { RewardIcon } from "@/components/reward-icon";
 import { Button } from "@/components/ui/button";
 import { formatDay } from "@/lib/dates";
@@ -64,7 +65,7 @@ function Ticket({ voucher: v }: { voucher: Voucher }) {
         onAnimationComplete={() => torn && collect(v.id)}
         className={`grid w-32 shrink-0 place-items-center rounded-r-xl border-l-3 border-dashed border-turf ${bg}`}
       >
-        <Button variant="paper" onClick={() => { navigator.vibrate?.(30); setTorn(true); }} disabled={torn} aria-label={`Collect ${v.name}`}>
+        <Button variant="paper" onClick={() => { buzz("win"); setTorn(true); }} disabled={torn} aria-label={`Collect ${v.name}`}>
           Collect
         </Button>
       </motion.div>

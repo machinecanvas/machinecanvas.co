@@ -1,10 +1,10 @@
 import {
-  Bath, Beer, Cake, Coffee, Gamepad2, Gift, Leaf, Music, Pizza, ShoppingBag, Tv, Wine, type LucideIcon,
+  Bath, Cake, Coffee, Gamepad2, Gift, Music, Pizza, ShoppingBag, Tv, type LucideIcon,
 } from "lucide-react";
 import type { RewardIconName } from "@/lib/types";
 
 const ICONS: Record<RewardIconName, LucideIcon> = {
-  leaf: Leaf, beer: Beer, wine: Wine, pizza: Pizza, game: Gamepad2, tv: Tv, coffee: Coffee,
+  pizza: Pizza, game: Gamepad2, tv: Tv, coffee: Coffee,
   cake: Cake, bath: Bath, shop: ShoppingBag, music: Music, gift: Gift,
 };
 

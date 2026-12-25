@@ -8,11 +8,18 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:app": "BUILD_TARGET=app next build && cap sync ios",
+    "open:app": "cap open ios"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
     "@base-ui/react": "^1.10.0",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/preferences": "^9.0.3",
     "@fontsource-variable/sofia-sans": "^5.3.1",
     "@fontsource-variable/sofia-sans-extra-condensed": "^5.3.1",
     "class-variance-authority": "^0.7.1",
@@ -28,6 +35,7 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22",
     "@types/react": "^19",

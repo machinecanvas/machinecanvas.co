@@ -5,6 +5,7 @@ import Link from "next/link";
 import { RewardIcon } from "@/components/reward-icon";
 import { Button } from "@/components/ui/button";
 import { formatDay, formatTime } from "@/lib/dates";
+import { buzz } from "@/lib/native";
 import { useGame } from "@/lib/store";
 import type { DayLeg } from "@/lib/types";
 import { useGameView } from "@/lib/use-game-view";
@@ -24,7 +25,7 @@ export function DaySlip() {
   const goalName = new Map(active.map((g) => [g.id, g.title]));
 
   const tick = (leg: DayLeg) => {
-    navigator.vibrate?.(leg.doneAt ? 8 : [12, 40, 24]);
+    buzz(leg.doneAt ? "tap" : "win");
     toggleLeg(today, leg.legId);
   };
 

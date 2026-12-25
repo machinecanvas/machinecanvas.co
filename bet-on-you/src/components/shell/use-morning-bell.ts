@@ -1,20 +1,21 @@
 "use client";
 
 import { useEffect } from "react";
+import { isApp } from "@/lib/native";
 import { useGame } from "@/lib/store";
 
 const BELL_KEY = "bet-on-you:bell";
 
 /**
- * Rings once a day at the chosen time while the app is open in a tab. Reaching
- * someone with the app closed needs a push server, which comes with the backend.
+ * On the website, rings once a day while the tab is open. The iPhone app hands its
+ * alerts to the phone instead, in `useAppAlerts`.
  */
 export function useMorningBell() {
   const on = useGame((s) => s.settings.morningBell);
   const time = useGame((s) => s.settings.morningTime);
 
   useEffect(() => {
-    if (!on || typeof Notification === "undefined") return;
+    if (!on || isApp() || typeof Notification === "undefined") return;
     const check = () => {
       const { today, days, rewards } = useGame.getState();
       const legs = days[today]?.legs ?? [];

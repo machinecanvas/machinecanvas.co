@@ -7,13 +7,15 @@ import {
   accaFor, currentStreak, dayProgress, dayStatus, fillDays, formRating, OPENING_PRICE, priceFor, rebuildDay, settleVouchers, type Days,
 } from "./engine";
 import { advance, freezeProgress, FREEZE_MS, type Ritual } from "./ritual";
+import { plannedAlerts } from "./alerts";
+import { emptyGame } from "./store";
 import { cheer, greeting } from "./cheer";
 import type { DayLog, Goal, Rewards, Rules, Voucher } from "./types";
 
 const START = "2026-03-02"; // a Monday
 const rules: Rules = { dailyPct: 100, cashoutPct: 50, weeklyDays: 5, weeklyPartialDays: 3 };
 const rewards: Rewards = {
-  daily: { name: "Joint", icon: "leaf" },
+  daily: { name: "Joint", icon: "game" },
   cashout: { name: "Coffee", icon: "coffee" },
   weekly: { name: "Takeaway", icon: "pizza" },
   weeklyPartial: { name: "Film", icon: "tv" },
@@ -220,5 +222,31 @@ describe("cheer", () => {
     expect(cheer({ streak: 9, landed: 9, legs: 30 })).toContain("9 days");
     expect(cheer({ streak: 0, landed: 1, legs: 4 })).toContain("1 day ");
     expect(cheer({ streak: 0, landed: 0, legs: 0 })).toContain("first win");
+  });
+});
+
+describe("phone alerts", () => {
+  const today = "2026-03-02"; // a Monday
+  const at = (h: number, d = 2) => new Date(2026, 2, d, h).getTime();
+  const leg = { id: "l", goalId: "g", title: "Secret task", minutes: 5, effort: 1 as const, days: [1, 3], tip: "", starter: "" };
+  const game = {
+    ...emptyGame(),
+    goals: [{ id: "g", title: "Secret goal", raw: "x", statement: "I am", category: "c", startsOn: today, legs: [leg], milestones: [], archived: false }],
+    settings: { ...emptyGame().settings, name: "Sam", morningBell: true, morningTime: "08:00" },
+  };
+  it("rings only on days with legs, for two weeks, and keeps goals off the lock screen", () => {
+    const a = plannedAlerts(game, today, at(7));
+    expect(a.map((x) => new Date(x.at).getDate())).toEqual([2, 4, 9, 11]);
+    expect(new Date(a[0].at).getHours()).toBe(8);
+    expect(JSON.stringify(a)).not.toContain("Secret");
+    expect(plannedAlerts(game, today, at(9))).toHaveLength(3);
+    expect(plannedAlerts({ ...game, settings: { ...game.settings, morningBell: false } }, today, at(7))).toEqual([]);
+  });
+  it("says when the ice should be ready, and only while it's freezing", () => {
+    const ritual = { id: "r", intention: "Secret", stage: "freezing" as const, startedAt: 0, frozenAt: at(10), doneAt: null };
+    const quiet = { ...game, goals: [], rituals: [ritual] };
+    expect(plannedAlerts(quiet, today, at(11))).toMatchObject([{ id: 1, at: at(14) }]);
+    expect(plannedAlerts(quiet, today, at(15))).toEqual([]);
+    expect(plannedAlerts({ ...quiet, rituals: [{ ...ritual, stage: "cube" as const }] }, today, at(11))).toEqual([]);
   });
 });

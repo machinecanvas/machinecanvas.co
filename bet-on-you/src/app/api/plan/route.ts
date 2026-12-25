@@ -1,3 +1,4 @@
+import { preflight, withCors } from "@/lib/cors";
 import { DeclinedError, hasClaude } from "@/lib/ai/claude";
 import { claudePlanner } from "@/lib/ai/claude-planner";
 import { mockPlanner } from "@/lib/ai/mock-planner";
@@ -7,7 +8,7 @@ export const maxDuration = 60;
 const fail = (error: string, status = 400) => Response.json({ error }, { status });
 
 /** Goal in, plan out. Claude writes it; the built-in templates step in if it can't be reached. */
-export async function POST(request: Request) {
+async function handle(request: Request) {
   const body = await request.json().catch(() => null);
   const goal = typeof body?.goal === "string" ? body.goal.trim() : "";
   const minutesPerDay = Number(body?.minutesPerDay);
@@ -30,3 +31,6 @@ export async function POST(request: Request) {
   }
   return Response.json(await mockPlanner.plan(req));
 }
+
+export const OPTIONS = preflight;
+export const POST = withCors(handle);
