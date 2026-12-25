@@ -78,10 +78,10 @@ export function SettingsPanel() {
         {aiAvailable() && (
           <div className="mt-3 rounded-xl bg-felt p-4">
             <Label htmlFor="ai" className="flex min-h-11 items-center gap-3 text-base font-bold"><Switch id="ai" checked={settings.aiConsent === true} onCheckedChange={(on) => updateSettings({ aiConsent: on })} /> Let Claude write my steps and coach me</Label>
-            <p className="mt-1 text-sm text-chalk-dim">Sends Anthropic your goal, free time, &quot;I am&quot; line and current task. Never your name, rewards or history. Anthropic may keep it for 30 days.</p>
+            <p className="mt-1 text-sm text-chalk-dim">Sends Anthropic your goal, free time, &quot;I am&quot; line and current task. Never your name, rewards, evidence or history. Anthropic may keep it for 30 days.</p>
           </div>
         )}
-        <Button variant="destructive" className="mt-3" onClick={() => setConfirm({ title: "Clear everything?", body: "This deletes your goals, history, streak and payouts from this device. It can't be undone.", action: "Clear everything", run: () => { reset(); router.push("/"); } })}>Clear everything</Button>
+        <Button variant="destructive" className="mt-3" onClick={() => setConfirm({ title: "Clear everything?", body: "This deletes your goals, history, streak, payouts and evidence from this device. It can't be undone.", action: "Clear everything", run: () => { reset(); router.push("/"); } })}>Clear everything</Button>
       </section>
 
       <Dialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>

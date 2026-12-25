@@ -18,6 +18,8 @@ const NAV = [
   { href: "/form", label: "Form", icon: Activity },
 ];
 
+const isOn = (href: string, path: string) => path === href || (href === "/ritual" && (path === "/daydream" || path === "/evidence"));
+
 export function Wordmark() {
   return (
     <span className="font-heading text-3xl font-black whitespace-nowrap">
@@ -40,7 +42,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="sticky top-[env(safe-area-inset-top)] hidden h-[calc(100dvh-env(safe-area-inset-top))] flex-col bg-slip p-4 text-slip-ink lg:flex">
         <Link href="/" className="mb-8 px-2"><Wordmark /></Link>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-1">
-          {NAV.map((n) => <NavLink key={n.href} {...n} active={path === n.href} badge={n.href === "/payouts" ? ready.length : 0} side />)}
+          {NAV.map((n) => <NavLink key={n.href} {...n} active={isOn(n.href, path)} badge={n.href === "/payouts" ? ready.length : 0} side />)}
           <div className="mt-auto">
             <NavLink href="/settings" label="Settings" icon={Settings} active={path === "/settings"} badge={0} side />
           </div>
@@ -71,7 +73,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t bg-felt pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {NAV.map((n) => <NavLink key={n.href} {...n} active={path === n.href} badge={n.href === "/payouts" ? ready.length : 0} />)}
+        {NAV.map((n) => <NavLink key={n.href} {...n} active={isOn(n.href, path)} badge={n.href === "/payouts" ? ready.length : 0} />)}
       </nav>
     </div>
   );

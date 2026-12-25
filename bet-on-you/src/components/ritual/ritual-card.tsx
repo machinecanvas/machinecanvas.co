@@ -11,7 +11,7 @@ export function RitualCard() {
   const ritual = activeRitual(useGame((s) => s.rituals));
   const now = useNow();
   const line = !ritual
-    ? "Set today's intention in water, steam and ice."
+    ? "Speak your intention into the water."
     : ritual.stage === "freezing"
       ? freezeProgress(ritual, now) === 1 ? "Your ice should be ready. Go and confirm it." : "Your intention is setting solid in the freezer."
       : `"${ritual.intention}" is waiting for its next step.`;

@@ -1,20 +1,22 @@
 /**
- * The water ritual. An intention goes into the water, out with the steam, sets
- * solid as ice, and is confirmed with the ice cube. Each stage waits for the
+ * The water ritual. An intention is made clear, spoken into the water, let out
+ * with the steam, set solid as ice, and confirmed with the ice cube. Each stage waits for the
  * person to say it's done, because the real kettle and freezer set the pace.
  */
-export type RitualStage = "steam" | "tray" | "freezing" | "cube" | "done";
+export type RitualStage = "speak" | "steam" | "tray" | "freezing" | "cube" | "done";
 
 export interface Ritual {
   id: string;
   intention: string;
+  /** Why they want it. Rituals from before this was asked have none. */
+  why?: string;
   stage: RitualStage;
   startedAt: number;
   frozenAt: number | null;
   doneAt: number | null;
 }
 
-const NEXT: Record<RitualStage, RitualStage> = { steam: "tray", tray: "freezing", freezing: "cube", cube: "done", done: "done" };
+const NEXT: Record<RitualStage, RitualStage> = { speak: "steam", steam: "tray", tray: "freezing", freezing: "cube", cube: "done", done: "done" };
 
 /** Roughly how long a tray takes. A guide only: nobody is locked out by it. */
 export const FREEZE_MS = 4 * 3_600_000;

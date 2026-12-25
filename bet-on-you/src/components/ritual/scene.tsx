@@ -9,8 +9,9 @@ const KETTLE = "M92 92 H228 L250 236 Q252 252 236 252 H84 Q68 252 70 236 Z";
 const PUFFS = [[4, 9, 0], [14, 13, 1.3], [70, 10, 0.6], [82, 8, 2], [2, 7, 2.6], [76, 12, 3.2]] as const;
 
 /** Your words in the water, in the steam, then in the ice. */
-export function Scene({ stage, words, frozen }: { stage: RitualStage | "water"; words: string; frozen: number }) {
-  if (stage === "water" || stage === "steam") {
+export function Scene({ stage, words: said, frozen }: { stage: RitualStage | "intention"; words: string; frozen: number }) {
+  if (stage === "intention" || stage === "speak" || stage === "steam") {
+    const words = stage === "intention" ? "" : said;
     return (
       <div className="relative mx-auto aspect-[320/270] w-full max-w-sm" aria-hidden>
         <svg viewBox="0 0 320 270" className="absolute inset-0 size-full">
@@ -18,11 +19,11 @@ export function Scene({ stage, words, frozen }: { stage: RitualStage | "water"; 
           <path d="M232 112 Q300 112 292 176 Q288 212 246 212" fill="none" stroke="var(--felt)" strokeWidth="14" strokeLinecap="round" />
           <path d="M84 146 L34 112 L46 98 L92 118 Z" fill="var(--felt)" />
           <path d={KETTLE} fill="var(--felt)" />
-          <g clipPath="url(#kettle)"><motion.rect x="60" width="200" height="160" fill="var(--water)" initial={{ y: 252 }} animate={{ y: 122 }} transition={{ duration: 1.6, ease: "easeOut" }} /></g>
+          {stage !== "intention" && <g clipPath="url(#kettle)"><motion.rect x="60" width="200" height="160" fill="var(--water)" initial={{ y: 252 }} animate={{ y: 122 }} transition={{ duration: 1.6, ease: "easeOut" }} /></g>}
           <rect x="104" y="80" width="112" height="14" rx="7" fill="var(--steel)" />
           <circle cx="160" cy="70" r="10" fill="var(--steel)" />
         </svg>
-        <p className={`absolute inset-x-[29%] top-[47%] bottom-[8%] grid place-items-center text-center font-heading leading-none font-black text-chalk wrap-break-word ${words.length > 40 ? "text-xl" : "text-2xl"} ${stage === "steam" ? "opacity-0" : ""}`}>{words}</p>
+        <motion.p initial={stage === "speak" ? { y: "-120%", opacity: 0 } : false} animate={stage === "speak" ? { y: 0, opacity: 1 } : undefined} transition={{ duration: 1.4, delay: 0.8, ease: "easeOut" }} className={`absolute inset-x-[29%] top-[47%] bottom-[8%] grid place-items-center text-center font-heading leading-none font-black text-chalk wrap-break-word ${words.length > 60 ? "text-base" : words.length > 40 ? "text-xl" : "text-2xl"} ${stage === "steam" ? "opacity-0" : ""}`}>{words}</motion.p>
         {stage === "steam" && (
           <>
             {PUFFS.map(([left, size, delay]) => (
@@ -49,6 +50,7 @@ export function Scene({ stage, words, frozen }: { stage: RitualStage | "water"; 
     );
   }
 
+  const words = said;
   const solid = stage === "cube" || stage === "done" ? 1 : stage === "freezing" ? frozen : 0;
   return (
     <div className="mx-auto grid aspect-[320/270] w-full max-w-sm place-items-center" aria-hidden>

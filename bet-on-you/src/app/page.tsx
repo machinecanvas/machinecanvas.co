@@ -4,6 +4,7 @@ import { DaySlip } from "@/components/slip/day-slip";
 import { MorningLine } from "@/components/slip/morning-line";
 import { QuietDay } from "@/components/slip/quiet-day";
 
+import { PracticeCards } from "@/components/ritual/practice-cards";
 import { RitualCard } from "@/components/ritual/ritual-card";
 import { YouHero } from "@/components/you/you-hero";
 
@@ -18,7 +19,7 @@ export default function SlipPage() {
           <QuietDay />
         </div>
         <div className="grid gap-5">
-          <RitualCard />
+          <div className="grid gap-2"><RitualCard /><PracticeCards /></div>
           <PriceBoard />
           <AccaBoard />
         </div>

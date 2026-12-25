@@ -29,7 +29,9 @@ Unticking a leg takes back an uncollected reward. Collected ones are final.
 ## The person comes first
 
 - **The opening:** the first time the app opens each day, it fills the screen with your own "I am" statement and a line drawn from what you've actually landed (`src/components/you`).
-- **The water ritual** (`/ritual`, rules in `src/lib/ritual.ts`): set an intention in the kettle, let it out with the steam, set it solid in the freezer, then confirm it with the ice cube. The person taps through each stage when it has really happened, and the freezer time is only a guide.
+- **The water ritual** (`/ritual`, rules in `src/lib/ritual.ts`): get clear on what you want and why, speak it into the kettle, let it out with the steam, pour it, set it solid in the freezer, then confirm it with the ice cube. The person taps through each stage when it has really happened
+- **Daydream** (`/daydream`): a few quiet prompts to picture it as done, with a version for falling asleep that goes dark by itself
+- **Evidence** (`/evidence`): a journal of small signs, read back in the evening with the steps landed that day
 - **Saying the goal aloud** uses the browser's own speech recognition, which some browsers run online. It's hidden where unsupported.
 
 ## Where things live

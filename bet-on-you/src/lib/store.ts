@@ -8,7 +8,7 @@ import { demoState } from "./demo";
 import { accaFor, dayProgress, fillDays, rebuildDay, settleVouchers, type Days } from "./engine";
 import { activeRitual, advance, type Ritual } from "./ritual";
 import { REWARD_ICONS } from "./types";
-import type { Reward, DateKey, Goal, Rewards, Rules, Settings, Voucher } from "./types";
+import type { Reward, DateKey, Goal, Rewards, Rules, Settings, Sign, Voucher } from "./types";
 
 export const STORAGE_KEY = "bet-on-you";
 
@@ -26,6 +26,12 @@ export interface GameData {
   /** The last day the opening moment was shown on. */
   openedOn: DateKey | null;
   rituals: Ritual[];
+  /** How many daydreams were started on each day. */
+  daydreams: Record<DateKey, number>;
+  /** Newest first. */
+  signs: Sign[];
+  /** The last day the evidence was read back on. */
+  readBackOn: DateKey | null;
 }
 
 interface GameState extends GameData {
@@ -46,9 +52,13 @@ interface GameState extends GameData {
   dismissWin: () => void;
   seeMorning: () => void;
   open: () => void;
-  startRitual: (intention: string) => void;
+  startRitual: (intention: string, why: string) => void;
   advanceRitual: () => void;
   dropRitual: () => void;
+  daydream: () => void;
+  addSign: (text: string) => void;
+  removeSign: (id: string) => void;
+  readBack: () => void;
   updateSettings: (patch: Partial<Settings>) => void;
   loadDemo: () => void;
   reset: () => void;
@@ -73,6 +83,9 @@ export const emptyGame = (): GameData => ({
   morningSeen: null,
   openedOn: null,
   rituals: [],
+  daydreams: {},
+  signs: [],
+  readBackOn: null,
 });
 
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -179,10 +192,10 @@ export const useGame = create<GameState>()(
       dismissWin: () => set({ win: null }),
       open: () => set((s) => ({ openedOn: s.today })),
 
-      startRitual: (intention) =>
+      startRitual: (intention, why) =>
         set((s) =>
           activeRitual(s.rituals) ? s : {
-            rituals: [{ id: newId(), intention, stage: "steam", startedAt: Date.now(), frozenAt: null, doneAt: null }, ...s.rituals],
+            rituals: [{ id: newId(), intention, why, stage: "speak", startedAt: Date.now(), frozenAt: null, doneAt: null }, ...s.rituals],
           },
         ),
       advanceRitual: () =>
@@ -191,6 +204,11 @@ export const useGame = create<GameState>()(
           return { rituals: s.rituals.map((r) => (r.id === id ? advance(r, Date.now()) : r)) };
         }),
       dropRitual: () => set((s) => ({ rituals: s.rituals.filter((r) => r.stage === "done") })),
+
+      daydream: () => set((s) => ({ daydreams: { ...s.daydreams, [s.today]: (s.daydreams[s.today] ?? 0) + 1 } })),
+      addSign: (text) => set((s) => ({ signs: [{ id: newId(), text, at: Date.now() }, ...s.signs] })),
+      removeSign: (id) => set((s) => ({ signs: s.signs.filter((x) => x.id !== id) })),
+      readBack: () => set((s) => ({ readBackOn: s.today })),
 
       seeMorning: () => set((s) => ({ morningSeen: s.today })),
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
@@ -220,8 +238,8 @@ export const useGame = create<GameState>()(
       },
       // Loaded by hand in AppProvider, after the server-rendered page has hydrated.
       skipHydration: true,
-      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals }): GameData => ({
-        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals,
+      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn }): GameData => ({
+        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn,
       }),
     },
   ),

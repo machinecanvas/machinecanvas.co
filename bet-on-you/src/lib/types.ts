@@ -82,6 +82,13 @@ export interface Voucher {
   claimedAt: number | null;
 }
 
+/** A small piece of evidence that things are moving their way. */
+export interface Sign {
+  id: string;
+  text: string;
+  at: number;
+}
+
 export interface Settings {
   name: string;
   morningTime: string;

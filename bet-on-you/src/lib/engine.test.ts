@@ -206,13 +206,13 @@ describe("demo", () => {
 });
 
 describe("water ritual", () => {
-  it("goes steam, tray, freezing, cube, done, and stays done", () => {
-    let r: Ritual = { id: "r", intention: "I'm a runner", stage: "steam", startedAt: 1, frozenAt: null, doneAt: null };
-    const seen = [1, 2, 3, 4, 5].map((t) => (r = advance(r, t)).stage);
-    expect(seen).toEqual(["tray", "freezing", "cube", "done", "done"]);
-    expect(r).toMatchObject({ frozenAt: 2, doneAt: 4 });
-    expect(freezeProgress(r, 2 + FREEZE_MS / 2)).toBe(0.5);
-    expect(freezeProgress(r, 2 + FREEZE_MS * 9)).toBe(1);
+  it("goes speak, steam, tray, freezing, cube, done, and stays done", () => {
+    let r: Ritual = { id: "r", intention: "I'm a runner", why: "To feel strong", stage: "speak", startedAt: 1, frozenAt: null, doneAt: null };
+    const seen = [1, 2, 3, 4, 5, 6].map((t) => (r = advance(r, t)).stage);
+    expect(seen).toEqual(["steam", "tray", "freezing", "cube", "done", "done"]);
+    expect(r).toMatchObject({ frozenAt: 3, doneAt: 5, why: "To feel strong" });
+    expect(freezeProgress(r, 3 + FREEZE_MS / 2)).toBe(0.5);
+    expect(freezeProgress(r, 3 + FREEZE_MS * 9)).toBe(1);
   });
 });
 
