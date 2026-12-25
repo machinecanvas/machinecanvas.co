@@ -3,7 +3,9 @@
 import { MotionConfig } from "motion/react";
 import { useEffect } from "react";
 import { WinOverlay } from "@/components/payouts/win-overlay";
+import { LevelUp } from "@/components/drip/level-up";
 import { Opening } from "@/components/you/opening";
+import { setSound } from "@/lib/sound";
 import { STORAGE_KEY, useGame } from "@/lib/store";
 import { usePhoneSync } from "./use-phone-sync";
 import { useMorningBell } from "./use-morning-bell";
@@ -28,6 +30,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const quiet = useGame((s) => s.settings.quiet);
+  useEffect(() => setSound(!quiet), [quiet]);
+
   useMorningBell();
   usePhoneSync();
 
@@ -35,6 +40,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     <MotionConfig reducedMotion="user">
       {children}
       <WinOverlay />
+      <LevelUp />
       <Opening />
     </MotionConfig>
   );

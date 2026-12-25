@@ -8,6 +8,7 @@ import { demoState } from "./demo";
 import { accaFor, dayProgress, fillDays, rebuildDay, settleVouchers, type Days } from "./engine";
 import { activeRitual, advance, type Ritual } from "./ritual";
 import { REWARD_ICONS } from "./types";
+import { levelFor, pointsFor, type HatId } from "./points";
 import type { Reward, DateKey, Goal, Rewards, Rules, Settings, Sign, Voucher } from "./types";
 
 export const STORAGE_KEY = "bet-on-you";
@@ -34,6 +35,10 @@ export interface GameData {
   readBackOn: DateKey | null;
   /** The real-world thing they've said they'll do. It waits until it's done or changed. */
   move: string | null;
+  /** What Drip is wearing. */
+  hat: HatId | null;
+  /** The highest level already celebrated. */
+  levelSeen: number;
 }
 
 interface GameState extends GameData {
@@ -63,6 +68,8 @@ interface GameState extends GameData {
   readBack: () => void;
   setMove: (move: string | null) => void;
   finishMove: () => void;
+  wear: (hat: HatId | null) => void;
+  seeLevel: () => void;
   updateSettings: (patch: Partial<Settings>) => void;
   loadDemo: () => void;
   reset: () => void;
@@ -82,7 +89,7 @@ export const emptyGame = (): GameData => ({
   days: {},
   vouchers: [],
   startDate: null,
-  settings: { name: "", morningTime: "08:00", morningBell: false, coachVoice: false, aiConsent: null },
+  settings: { name: "", morningTime: "08:00", morningBell: false, coachVoice: false, quiet: false, aiConsent: null },
   isDemo: false,
   morningSeen: null,
   openedOn: null,
@@ -91,6 +98,8 @@ export const emptyGame = (): GameData => ({
   signs: [],
   readBackOn: null,
   move: null,
+  hat: null,
+  levelSeen: 1,
 });
 
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -216,13 +225,15 @@ export const useGame = create<GameState>()(
       setMove: (move) => set({ move }),
       // Something they did is the best evidence there is, so it goes in the journal.
       finishMove: () => set((s) => (s.move ? { move: null, signs: [{ id: newId(), text: `I did it: ${s.move}`, at: Date.now() }, ...s.signs] } : s)),
+      wear: (hat) => set({ hat }),
+      seeLevel: () => set((s) => ({ levelSeen: Math.max(s.levelSeen, levelFor(pointsFor(s, s.today)).level) })),
       readBack: () => set((s) => ({ readBackOn: s.today })),
 
       seeMorning: () => set((s) => ({ morningSeen: s.today })),
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
       loadDemo: () => set((s) => {
         const demo = { ...emptyGame(), ...demoState(s.today) };
-        return { ...demo, settings: { ...demo.settings, aiConsent: s.settings.aiConsent } };
+        return { ...demo, levelSeen: levelFor(pointsFor(demo, s.today)).level, hat: "party", settings: { ...demo.settings, aiConsent: s.settings.aiConsent } };
       }),
       reset: () => set({ ...emptyGame(), win: null }),
     }),
@@ -246,8 +257,8 @@ export const useGame = create<GameState>()(
       },
       // Loaded by hand in AppProvider, after the server-rendered page has hydrated.
       skipHydration: true,
-      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move }): GameData => ({
-        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move,
+      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen }): GameData => ({
+        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen,
       }),
     },
   ),

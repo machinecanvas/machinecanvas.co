@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { buttonVariants, Button } from "@/components/ui/button";
+import { Drip } from "@/components/drip/drip";
 import { PenTick } from "@/components/slip/pen-tick";
-import { FieldLines } from "@/components/slip/pull";
 import { Stamp } from "@/components/slip/stamp";
 import { useGame } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -43,8 +43,8 @@ export function Landing() {
           </div>
         </div>
 
-        <div className="relative mx-auto w-full max-w-sm rotate-3" style={PAPER} aria-hidden>
-          <FieldLines lines={8} className="absolute -inset-x-6 -inset-y-16 -z-10 h-[calc(100%+8rem)] w-[calc(100%+3rem)] text-steel" strength={0.6} />
+        <div className="relative mx-auto mt-28 w-full max-w-sm rotate-3" style={PAPER} aria-hidden>
+          <Drip mood="cheer" hat="party" className="absolute -top-34 left-4 w-32" />
           <div className="slip-paper torn">
             <div className="px-6 py-4">
               <p className="font-heading text-4xl font-black">Run a 5k</p>

@@ -19,7 +19,7 @@ export default function SlipPage() {
           <QuietDay />
         </div>
         <div className="grid gap-5">
-          <div className="grid gap-2"><RitualCard /><PracticeCards /></div>
+          <div className="grid gap-4"><RitualCard /><PracticeCards /></div>
           <PriceBoard />
           <AccaBoard />
         </div>

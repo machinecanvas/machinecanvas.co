@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { buzz } from "@/lib/native";
+import { Drip } from "@/components/drip/drip";
 import { RewardIcon } from "@/components/reward-icon";
 import { Button } from "@/components/ui/button";
 import { formatDay } from "@/lib/dates";
@@ -24,6 +25,7 @@ export function PayoutList() {
       </ul>
       {!ready.length && (
         <div className="rounded-xl border border-dashed border-input p-8 text-center">
+          <Drip className="mx-auto mb-3 w-24" />
           <h2 className="text-3xl">Nothing waiting</h2>
           <p className="mt-2 text-chalk-dim">Land today&apos;s legs and your next reward shows up here.</p>
         </div>

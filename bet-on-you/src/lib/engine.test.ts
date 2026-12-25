@@ -9,6 +9,7 @@ import {
 import { advance, freezeProgress, FREEZE_MS, type Ritual } from "./ritual";
 import { plannedAlerts } from "./alerts";
 import { widgetDays } from "./widget";
+import { levelFor, pointsFor } from "./points";
 import { emptyGame } from "./store";
 import { cheer, greeting } from "./cheer";
 import type { DayLog, Goal, Rewards, Rules, Voucher } from "./types";
@@ -273,5 +274,28 @@ describe("home screen widget", () => {
     expect([...new Set(widgetDays({ goals, days: {}, isDemo: false }, today).map((d) => d.line))].sort()).toEqual(["I am a", "I am b"]);
     expect(widgetDays({ goals, days: {}, isDemo: true }, today)).toEqual([]);
     expect(widgetDays({ goals: [], days: {}, isDemo: false }, today)).toEqual([]);
+  });
+});
+
+describe("points and levels", () => {
+  const today = "2026-03-02";
+  const leg = (doneAt: number | null) => ({ legId: "l", goalId: "g", title: "t", minutes: 5, effort: 1 as const, tip: "", starter: "", doneAt });
+  const blank = emptyGame();
+  it("pays for steps and landed days, and takes it back when a step is un-ticked", () => {
+    const day = (a: number | null, b: number | null) => ({ ...blank, days: { [today]: { date: today, legs: [leg(a), { ...leg(b), legId: "m" }], placedAt: null } } });
+    expect(pointsFor(day(null, null), today)).toBe(0);
+    expect(pointsFor(day(1, null), today)).toBe(10);
+    expect(pointsFor(day(1, 1), today)).toBe(40);
+  });
+  it("stops paying for daydreams and signs after three a day", () => {
+    const at = new Date(2026, 2, 2, 9).getTime();
+    const signs = Array.from({ length: 9 }, (_, i) => ({ id: `${i}`, text: "x", at }));
+    expect(pointsFor({ ...blank, daydreams: { [today]: 50 }, signs }, today)).toBe(30);
+  });
+  it("moves up exactly on the line", () => {
+    expect(levelFor(0)).toMatchObject({ level: 1, into: 0, size: 50 });
+    expect(levelFor(49).level).toBe(1);
+    expect(levelFor(50)).toMatchObject({ level: 2, into: 0, size: 100 });
+    expect(levelFor(9999).title).toBe("Ocean");
   });
 });

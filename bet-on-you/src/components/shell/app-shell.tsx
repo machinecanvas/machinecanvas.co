@@ -23,7 +23,7 @@ const isOn = (href: string, path: string) => path === href || (href === "/ritual
 export function Wordmark() {
   return (
     <span className="font-heading text-3xl font-black whitespace-nowrap">
-      Bet On <span className="bg-steel px-1.5 text-chalk">You</span>
+      Bet On <span className="inline-block -rotate-3 rounded-lg bg-steel px-1.5 text-chalk">You</span>
     </span>
   );
 }
@@ -72,7 +72,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 lg:px-8 lg:pb-12">{children}</main>
       </div>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t bg-felt pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t-4 border-rail bg-felt pb-[env(safe-area-inset-bottom)] lg:hidden">
         {NAV.map((n) => <NavLink key={n.href} {...n} active={isOn(n.href, path)} badge={n.href === "/payouts" ? ready.length : 0} />)}
       </nav>
     </div>
@@ -86,14 +86,14 @@ function NavLink({ href, label, icon: Icon, active, badge, side }: (typeof NAV)[
       aria-current={active ? "page" : undefined}
       className={cn(
         "relative flex items-center font-bold transition-colors",
-        side ? "h-12 gap-3 rounded-lg px-3 text-slip-ink hover:bg-slip-shade" : "h-16 flex-col justify-center gap-1 text-[13px] text-chalk-dim",
+        side ? "h-12 gap-3 rounded-lg px-3 text-slip-ink hover:bg-slip-shade" : "h-17 flex-col justify-center gap-0.5 text-[13px] text-chalk-dim",
         active && (side ? "bg-steel text-chalk hover:bg-steel" : "text-hot"),
       )}
     >
-      <Icon className="size-5" aria-hidden />
+      <span className={cn("grid h-8 place-items-center rounded-full transition-colors", !side && "w-12", !side && active && "bg-steel text-chalk")}><Icon className="size-5.5" strokeWidth={2.500} aria-hidden /></span>
       {label}
       {badge > 0 && (
-        <span className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-steel px-1 text-[13px] text-chalk", side ? "ml-auto" : "absolute top-1.5 left-1/2 ml-2")}>
+        <span className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-pop px-1 text-[13px] text-chalk", side ? "ml-auto" : "absolute top-1.5 left-1/2 ml-2")}>
           {badge}<span className="sr-only"> ready to collect</span>
         </span>
       )}

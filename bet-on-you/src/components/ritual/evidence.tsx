@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { Drip } from "@/components/drip/drip";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,9 +38,10 @@ export function Evidence() {
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-8">
       <div className="grid gap-5">
         <form
-          className="rounded-xl bg-slip p-5 text-slip-ink sm:p-8"
+          className="panel-slip p-5 text-slip-ink sm:p-8"
           onSubmit={(e) => { e.preventDefault(); if (!ready) return; addSign(text.trim()); setText(""); buzz("tap"); }}
         >
+          <Drip mood="wow" className="float-right w-24" />
           <h1 className="text-5xl font-black sm:text-6xl">Spot the evidence</h1>
           <p className="mt-3 text-lg">Seeing is believing. Look for small signs that it&apos;s already moving your way, and write down every one.</p>
           <Label htmlFor="sign" className="mt-5 mb-1 block text-base font-bold">What did you notice?</Label>
@@ -49,7 +51,7 @@ export function Evidence() {
         </form>
 
         {evening && (mine.length > 0 || landed.length > 0) && (
-          <section className="rounded-xl bg-ice p-5" aria-labelledby="read-back">
+          <section className="panel-ice p-5" aria-labelledby="read-back">
             {readBackOn === today ? (
               <>
                 <h2 id="read-back" className="text-4xl">You know it now</h2>
@@ -72,7 +74,7 @@ export function Evidence() {
         )}
       </div>
 
-      <section className="rounded-xl bg-felt p-5">
+      <section className="panel p-5">
         <h2 className="text-3xl">Your journal</h2>
         {signs.length ? (
           byDay(signs).map(([day, list]) => (

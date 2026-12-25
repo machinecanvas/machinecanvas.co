@@ -49,7 +49,7 @@ export function RewardEditor({ goals, rewards, rules, onRewards, onRules }: {
         const set = (p: Partial<typeof reward>) => onRewards({ ...rewards, [tier]: { ...reward, ...p } });
         const clash = goals.map((g) => rewardClash(g, reward.name)).find(Boolean);
         return (
-          <section key={tier} className="rounded-xl bg-felt p-5">
+          <section key={tier} className="panel p-5">
             <Label htmlFor={`reward-${tier}`} className="font-heading text-3xl leading-none font-extrabold">{title}</Label>
             <p className="mt-1 text-chalk-dim">{hint}{optional && " Optional."}</p>
             <div className="mt-3 flex gap-2">

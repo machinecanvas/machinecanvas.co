@@ -3,6 +3,7 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
+import { Drip } from "@/components/drip/drip";
 import { Choice } from "@/components/choice";
 import { Button } from "@/components/ui/button";
 import { activeRitual } from "@/lib/ritual";
@@ -66,7 +67,8 @@ export function Daydream() {
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-8">
-      <section className="rounded-xl bg-slip p-5 text-slip-ink sm:p-8">
+      <section className="panel-slip p-5 text-slip-ink sm:p-8">
+        <Drip form="cloud" mood="sleep" className="float-right -mt-4 w-28" />
         <h1 className="text-5xl font-black sm:text-6xl">{COPY[mode].title}</h1>
         <p className="mt-3 text-lg">{COPY[mode].body}</p>
         <p className="mt-5 rounded-lg bg-slip-shade p-4 font-heading text-3xl leading-none font-extrabold text-steel wrap-break-word">{words}</p>
@@ -77,7 +79,7 @@ export function Daydream() {
         <Button variant="paper" size="lg" className="mt-4 w-full" onClick={() => { daydream(); setRunning(true); }}>{COPY[mode].action}</Button>
       </section>
 
-      <section className="rounded-xl bg-felt p-5">
+      <section className="panel p-5">
         <p className="figures text-7xl text-hot">{count}</p>
         <h2 className="mt-1 text-3xl">{count === 1 ? "daydream today" : "daydreams today"}</h2>
         <p className="mt-2 text-chalk-dim">The more often, the better. A walk, a shower or a cup of tea all work, and you don&apos;t need your phone. Just never while you&apos;re driving.</p>
@@ -120,6 +122,7 @@ function Session({ mode, minutes, words, onClose }: { mode: Mode; minutes: numbe
         <DialogPrimitive.Popup className={cn("fixed inset-0 z-50 overflow-y-auto pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] outline-none transition-colors duration-[3000ms]", dark ? "bg-black text-slip-dim" : night ? "bg-chalk text-slip-dim" : "bg-ice text-chalk")}>
           <div className="mx-auto flex min-h-full max-w-3xl flex-col justify-between gap-8 px-6 py-10">
             <DialogPrimitive.Title className={cn("font-heading text-3xl leading-none font-extrabold transition-opacity duration-[3000ms] wrap-break-word", dark && "opacity-0")}>{words}</DialogPrimitive.Title>
+            <Drip form="cloud" mood="sleep" className={cn("mx-auto w-40 transition-opacity duration-[3000ms]", dark && "opacity-0")} />
             <div className="grid min-h-60 items-center" aria-live="polite">
               <AnimatePresence mode="wait">
                 {!dark && (

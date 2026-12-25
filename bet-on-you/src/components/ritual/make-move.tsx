@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Drip } from "@/components/drip/drip";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,7 +25,7 @@ export function MakeMove() {
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-8">
-      <section className="rounded-xl bg-slip p-5 text-slip-ink sm:p-8">
+      <section className="panel-slip p-5 text-slip-ink sm:p-8">
         {move ? (
           <div role="status">
             <h1 className="text-5xl font-black sm:text-6xl">Go and do it</h1>
@@ -35,6 +36,7 @@ export function MakeMove() {
           </div>
         ) : did ? (
           <div role="status">
+            <Drip mood="cheer" className="float-right w-24" />
             <h1 className="text-5xl font-black sm:text-6xl">You moved it</h1>
             <p className="mt-3 text-lg">That was real, and it&apos;s in your evidence now.</p>
             <Link href="/evidence" className={cn(buttonVariants({ variant: "paper", size: "lg" }), "mt-5 w-full")}>See your evidence</Link>
@@ -42,6 +44,7 @@ export function MakeMove() {
           </div>
         ) : (
           <form onSubmit={(e) => { e.preventDefault(); if (!ready) return; setMove(text.trim()); window.scrollTo({ top: 0 }); }}>
+            <Drip className="float-right w-24" />
             <h1 className="text-5xl font-black sm:text-6xl">Make your move</h1>
             <p className="mt-3 text-lg">This is the part people skip, and it matters most. The world you can touch is where it turns up, so go and touch it.</p>
             <Label htmlFor="move" className="mt-5 mb-1 block text-base font-bold">What one real thing will you do today?</Label>
@@ -55,7 +58,7 @@ export function MakeMove() {
         )}
       </section>
 
-      <section className="rounded-xl bg-felt p-5">
+      <section className="panel p-5">
         <h2 className="text-3xl">{left.length ? "Still to do today" : "Today's steps"}</h2>
         {left.length ? (
           <ul className="mt-2 grid gap-1 text-lg">{left.map((l) => <li key={l.legId} className="wrap-break-word">{l.title}</li>)}</ul>

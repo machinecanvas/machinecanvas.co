@@ -39,7 +39,7 @@ export function demoState(today: DateKey): Partial<GameData> {
   const sealed = fromKey(startDate).getTime();
   return {
     goals, rewards, rules, days, vouchers, startDate, isDemo: true, morningSeen: today,
-    settings: { name: "Alex", morningTime: "08:00", morningBell: false, coachVoice: false, aiConsent: null },
+    settings: { name: "Alex", morningTime: "08:00", morningBell: false, coachVoice: false, quiet: false, aiConsent: null },
     rituals: [{ id: "demo", intention: plan.statement, why: "To feel strong and keep up with my kids", stage: "done", startedAt: sealed, frozenAt: sealed, doneAt: sealed + 6 * 3_600_000 }],
     daydreams: { [today]: 1, [yesterday]: 3 },
     signs: [

@@ -3,6 +3,7 @@
 import { Camera, CameraOff, Mic, MicOff, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Drip } from "@/components/drip/drip";
 import { Choice } from "@/components/choice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { coachLine, type CoachCue, type CoachScript } from "@/lib/ai/coach";
@@ -34,6 +35,7 @@ export function LiveMode() {
   const { today, log, active } = useGameView();
   const voice = useGame((s) => s.settings.coachVoice);
   const aiConsent = useGame((s) => s.settings.aiConsent);
+  const hat = useGame((s) => s.hat);
   const { toggleLeg, updateSettings } = useGame.getState();
 
   const open = log?.legs.filter((l) => !l.doneAt) ?? [];
@@ -161,7 +163,7 @@ export function LiveMode() {
 
   if (!leg) {
     return (
-      <div className="rounded-xl bg-felt p-8 text-center">
+      <div className="panel p-8 text-center">
         <h2 className="text-4xl">{log?.legs.length ? "Every leg is in" : "No legs today"}</h2>
         <p className="mt-2 text-chalk-dim">{log?.legs.length ? "Nothing left to go live on. Enjoy it." : "Live mode opens when there's something to land."}</p>
         <Link href={log?.legs.length ? "/payouts" : "/"} className={cn(buttonVariants(), "mt-5")}>{log?.legs.length ? "Go to payouts" : "Back to the slip"}</Link>
@@ -171,7 +173,8 @@ export function LiveMode() {
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
-      <section className="rounded-xl bg-felt p-5 sm:p-7" aria-label="Session">
+      <section className="panel p-5 sm:p-7" aria-label="Session">
+        <Drip mood={running ? "cheer" : "happy"} hat={hat} className="float-right w-24 sm:w-32" />
         <div className="flex items-center gap-2 font-bold">
           <span className={cn("size-3 rounded-full", running ? "live-dot bg-pen" : "bg-rail")} />
           {running ? "Live" : session ? "Paused" : "Ready"}
@@ -219,7 +222,7 @@ export function LiveMode() {
           )}
         </section>
 
-        <section className="rounded-xl bg-felt p-5" aria-label="Accountability">
+        <section className="panel p-5" aria-label="Accountability">
           <h2 className="text-2xl">Keep an eye on me</h2>
           <div className="mt-3 grid grid-cols-3 gap-2">
             <Toggle on={on.camera} onClick={() => toggle("camera")} label="Camera" icons={[Camera, CameraOff]} />

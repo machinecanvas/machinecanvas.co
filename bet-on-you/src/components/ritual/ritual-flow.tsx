@@ -72,7 +72,7 @@ export function RitualFlow() {
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-8">
-      <section className="overflow-clip rounded-xl bg-slip p-5 text-slip-ink sm:p-8">
+      <section className="overflow-clip panel-slip p-5 text-slip-ink sm:p-8">
         <ol className="flex gap-1.5" aria-label="Ritual progress">
           {PARTS.map((p, i) => (
             <li key={p} className="flex-1" aria-current={i === PART_OF[stage] ? "step" : undefined}>
@@ -101,7 +101,7 @@ export function RitualFlow() {
         )}
       </section>
 
-      <section className="rounded-xl bg-felt p-5">
+      <section className="panel p-5">
         <h2 className="text-3xl">Sealed</h2>
         {sealed.length ? (
           <ul className="mt-3 grid gap-2">

@@ -19,7 +19,7 @@ export function LegEditor({ legs, onChange }: { legs: DraftLeg[]; onChange: (leg
     <div>
       <ul className="grid gap-3">
         {legs.map((leg, i) => (
-          <li key={leg.id ?? i} className="rounded-xl bg-felt p-4">
+          <li key={leg.id ?? i} className="panel p-4">
             <div className="flex gap-2">
               <Textarea id={`leg-${i}`} aria-label={`Leg ${i + 1}`} value={leg.title} maxLength={90} placeholder="What needs doing?" onChange={(e) => patch(i, { title: e.target.value })} rows={1} className="min-h-11 resize-none font-bold" />
               <Button variant="ghost" size="icon" onClick={() => onChange(legs.filter((_, j) => j !== i))} aria-label={`Remove leg ${i + 1}`}><X /></Button>

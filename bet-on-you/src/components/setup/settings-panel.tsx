@@ -43,7 +43,7 @@ export function SettingsPanel() {
         <h2 className="text-3xl">Your goals</h2>
         <ul className="mt-3 grid gap-3">
           {active.map((g) => (
-            <li key={g.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-felt p-4">
+            <li key={g.id} className="flex flex-wrap items-center gap-3 panel p-4">
               <span className="min-w-40 flex-1 text-lg leading-tight font-bold">{g.statement}<span className="block font-normal text-chalk-dim">{g.title}, {g.legs.length} {g.legs.length === 1 ? "leg" : "legs"}</span></span>
               <Button variant="outline" onClick={() => setEditing(g)}>Edit goal</Button>
               <Button variant="ghost" onClick={() => setConfirm({ title: `Settle "${g.title}"?`, body: "Its legs stop appearing. Your history and payouts stay.", action: "Settle goal", run: () => archiveGoal(g.id) })}>Settle</Button>
@@ -57,11 +57,18 @@ export function SettingsPanel() {
 
       <section>
         <h2 className="text-3xl">Morning bell</h2>
-        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-felt p-4">
+        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 panel p-4">
           <Label htmlFor="bell" className="flex min-h-11 items-center gap-3 text-base font-bold"><Switch id="bell" checked={settings.morningBell} onCheckedChange={setBell} /> Tell me when today&apos;s bet is live</Label>
           <Label htmlFor="bell-time" className="flex items-center gap-3 text-base">At <Input id="bell-time" type="time" value={settings.morningTime} onChange={(e) => e.target.value && updateSettings({ morningTime: e.target.value })} className="w-32" /></Label>
           {!isApp() && <p className="basis-full text-sm text-chalk-dim">On the website this rings only while Bet On You is open in a tab.</p>}
           {bellNote && <p className="basis-full text-destructive" role="alert">{bellNote}</p>}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-3xl">Sounds</h2>
+        <div className="mt-3 panel p-4">
+          <Label htmlFor="sounds" className="flex min-h-11 items-center gap-3 text-base font-bold"><Switch id="sounds" checked={!settings.quiet} onCheckedChange={(on) => updateSettings({ quiet: !on })} /> Pops and fanfares when I win</Label>
         </div>
       </section>
 
@@ -76,7 +83,7 @@ export function SettingsPanel() {
         <h2 className="text-3xl">Your data</h2>
         <p className="mt-2 text-chalk-dim">Everything is saved on this device only.{aiAvailable() && " If you allow it, Claude also gets the goal or task it needs to help you."}</p>
         {aiAvailable() && (
-          <div className="mt-3 rounded-xl bg-felt p-4">
+          <div className="mt-3 panel p-4">
             <Label htmlFor="ai" className="flex min-h-11 items-center gap-3 text-base font-bold"><Switch id="ai" checked={settings.aiConsent === true} onCheckedChange={(on) => updateSettings({ aiConsent: on })} /> Let Claude write my steps and coach me</Label>
             <p className="mt-1 text-sm text-chalk-dim">Sends Anthropic your goal, free time, &quot;I am&quot; line and current task. Never your name, rewards, evidence or history. Anthropic may keep it for 30 days.</p>
           </div>

@@ -2,31 +2,52 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/sofia-sans/index.css";
-@import "@fontsource-variable/sofia-sans-extra-condensed/index.css";
+
+/* A round, chunky game face. It runs wide, so it's drawn a little smaller to fit. */
+@font-face {
+  font-family: "Lilita One";
+  src: url("../../node_modules/@fontsource/lilita-one/files/lilita-one-latin-ext-400-normal.woff2") format("woff2");
+  font-display: swap;
+  size-adjust: 80%;
+  unicode-range: U+141-142, U+160-161, U+178, U+17D-17E, U+192, U+2C7, U+2020;
+}
+@font-face {
+  font-family: "Lilita One";
+  src: url("../../node_modules/@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+  size-adjust: 80%;
+  unicode-range: U+20-7E, U+A1-AE, U+B0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212;
+}
 
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Laid out like a high-street bookie: solid green bars and slip, white panels on
- * a neutral page, and one bright lime kept for the thing to tap or celebrate.
+ * Bookie green, dressed up as a game: chunky panels with a lip you want to press,
+ * lime for the thing to tap, and sky, pink and orange for play.
  * Flat colour only, no gradients.
  */
 :root {
   color-scheme: light;
 
-  --turf: #eceff0;
+  --turf: #e3f4fd;
   --felt: #ffffff;
-  --felt-raised: #e4e9e8;
-  --rail: #d0d9d6;
+  --felt-raised: #e0eef4;
+  --rail: #bcd8e6;
   --chalk: #0b3324;
   --chalk-dim: #4c625a;
   --slip: #067a43;
   --slip-shade: #056537;
+  --slip-lip: #04492a;
   --slip-ink: #ffffff;
   --slip-dim: #d9f7e6;
   --pen: #067a43;
   --hot: #067a43;
   --steel: #a6f04c;
+  --steel-lip: #6fb81f;
+  --pop: #ff8cc6;
+  --pop-lip: #dc5b9d;
+  --flame-lip: #cf5a08;
+  --water-lip: #46a4d3;
   --water: #7cd0f7;
   --ice: #cdeffd;
   --flame: #ff7d1f;
@@ -50,12 +71,12 @@
   --border: var(--rail);
   --input: #748a81;
   --ring: var(--hot);
-  --radius: 0.75rem;
+  --radius: 1rem;
 }
 
 @theme inline {
   --font-sans: "Sofia Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-heading: "Sofia Sans Extra Condensed Variable", "Arial Narrow", Impact, sans-serif;
+  --font-heading: "Lilita One", "Arial Rounded MT Bold", Impact, sans-serif;
 
   --color-turf: var(--turf);
   --color-felt: var(--felt);
@@ -70,6 +91,8 @@
   --color-pen: var(--pen);
   --color-hot: var(--hot);
   --color-steel: var(--steel);
+  --color-pop: var(--pop);
+  --color-flame: var(--flame);
   --color-water: var(--water);
   --color-ice: var(--ice);
 
@@ -107,12 +130,16 @@
     @apply font-sans;
     -webkit-tap-highlight-color: transparent;
   }
+  .font-heading {
+    font-synthesis: none;
+  }
   body {
     @apply bg-background text-foreground;
   }
   h1, h2, h3 {
-    @apply font-heading font-extrabold text-balance;
-    line-height: 0.95;
+    font-synthesis: none;
+    @apply font-heading font-normal text-balance;
+    line-height: 1;
   }
   button:not(:disabled), [role="button"], [role="checkbox"], [role="radio"] {
     cursor: pointer;
@@ -126,9 +153,29 @@
 /* Numbers that change in place: prices, counts, timers. */
 @utility figures {
   font-family: var(--font-heading);
-  font-weight: 850;
+  font-synthesis: none;
   font-variant-numeric: tabular-nums;
   line-height: 0.9;
+}
+
+/* Everything you can hold sits on a solid lip, like a game button. */
+@utility panel {
+  border-radius: var(--radius-xl);
+  background: var(--felt);
+  box-shadow: 0 5px 0 var(--rail);
+}
+@utility panel-slip {
+  border-radius: var(--radius-xl);
+  background: var(--slip);
+  box-shadow: 0 6px 0 var(--slip-lip);
+}
+@utility panel-ice {
+  border-radius: var(--radius-xl);
+  background: var(--ice);
+  box-shadow: 0 5px 0 var(--water-lip);
+}
+@utility lip-* {
+  box-shadow: 0 5px 0 --value([*]);
 }
 
 /* Torn top and bottom edges, cut out with a mask. */
@@ -163,6 +210,44 @@
 @keyframes flicker {
   from { transform: scale(1, 0.94) skewX(-2deg); }
   to { transform: scale(0.95, 1.05) skewX(3deg); }
+}
+
+.drip-bob {
+  transform-origin: 50% 100%;
+  animation: drip-bob 1.5s ease-in-out infinite alternate;
+}
+@keyframes drip-bob {
+  from { transform: scale(1.03, 0.97); }
+  to { transform: scale(0.98, 1.03); }
+}
+.drip-jump {
+  transform-origin: 50% 100%;
+  animation: drip-jump 0.75s ease-in-out infinite;
+}
+@keyframes drip-jump {
+  0%, 100% { transform: scale(1.06, 0.93); }
+  45% { transform: translateY(-14px) scale(0.96, 1.05); }
+}
+.drip-blink {
+  transform-origin: 60px 80px;
+  animation: drip-blink 4.2s infinite;
+}
+@keyframes drip-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}
+.drift {
+  animation: drift 7s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  to { transform: translateX(22px); }
+}
+.wiggle {
+  animation: wiggle 0.6s ease-in-out infinite;
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-7deg) scale(1.05); }
+  50% { transform: rotate(7deg) scale(1.12); }
 }
 
 /* The near miss: one leg left, and the row knows it. */

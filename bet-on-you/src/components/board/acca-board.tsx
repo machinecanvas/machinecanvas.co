@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Minus, Moon } from "lucide-react";
+import { Minus, Moon } from "lucide-react";
+import { Drip } from "@/components/drip/drip";
 import { RewardIcon } from "@/components/reward-icon";
 import { formatDay } from "@/lib/dates";
 import type { Acca, DayStatus } from "@/lib/engine";
@@ -9,11 +10,11 @@ import { useGameView } from "@/lib/use-game-view";
 import { cn } from "@/lib/utils";
 
 const CELL: Record<DayStatus, { label: string; className: string }> = {
-  won: { label: "landed", className: "bg-slip text-slip-ink" },
-  part: { label: "part-landed", className: "bg-[linear-gradient(to_top,var(--slip)_50%,var(--felt-raised)_50%)]" },
+  won: { label: "landed", className: "bg-steel" },
+  part: { label: "part-landed", className: "bg-ice" },
   miss: { label: "missed", className: "bg-felt-raised text-chalk-dim" },
   rest: { label: "rest day", className: "border border-dashed border-input text-chalk-dim" },
-  open: { label: "today, in play", className: "border-2 border-pen" },
+  open: { label: "today, in play", className: "border-4 border-pen" },
   upcoming: { label: "to come", className: "border border-input" },
 };
 
@@ -21,7 +22,7 @@ export function AccaBoard({ large }: { large?: boolean }) {
   const { acca, rewards } = useGameView();
   if (!acca) return null;
   return (
-    <section className="rounded-xl bg-felt p-5" aria-label="Weekly accumulator">
+    <section className="panel p-5" aria-label="Weekly accumulator">
       <div className="flex items-end justify-between gap-4">
         <h2 className={large ? "text-4xl" : "text-2xl"}>Week {acca.number} accumulator</h2>
         <p className="figures text-3xl whitespace-nowrap">{acca.won}<span className="text-chalk-dim">/{acca.need}</span></p>
@@ -46,10 +47,11 @@ export function AccaBoard({ large }: { large?: boolean }) {
 }
 
 function CellMark({ cell }: { cell: Acca["cells"][number] }) {
-  if (cell.status === "won") return <Check className="size-6" strokeWidth={4} aria-hidden />;
+  if (cell.status === "won") return <Drip still mood="cheer" className="h-11" />;
+  if (cell.status === "part") return <Drip still className="h-9" />;
   if (cell.status === "rest") return <Moon className="size-5" aria-hidden />;
   if (cell.status === "miss") return <Minus className="size-5" aria-hidden />;
-  if (cell.status === "open") return <span className="figures text-2xl">{cell.done}/{cell.total}</span>;
+  if (cell.status === "open") return <span className="figures text-lg">{cell.done}/{cell.total}</span>;
   return null;
 }
 

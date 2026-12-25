@@ -1,7 +1,7 @@
 "use client";
 
-import { Snowflake } from "lucide-react";
 import Link from "next/link";
+import { Drip } from "@/components/drip/drip";
 import { activeRitual, freezeProgress } from "@/lib/ritual";
 import { useGame } from "@/lib/store";
 import { useNow } from "@/lib/use-now";
@@ -16,8 +16,8 @@ export function RitualCard() {
       ? freezeProgress(ritual, now) === 1 ? "Your ice should be ready. Go and confirm it." : "Your intention is setting solid in the freezer."
       : `"${ritual.intention}" is waiting for its next step.`;
   return (
-    <Link href="/ritual" className="flex items-center gap-4 rounded-xl bg-ice p-5 transition-colors hover:bg-water">
-      <Snowflake className="size-9 shrink-0" aria-hidden />
+    <Link href="/ritual" className="flex items-center gap-4 rounded-xl bg-water lip-[var(--water-lip)] p-4 transition-transform active:translate-y-1">
+      <Drip form={!ritual || ritual.stage === "speak" ? "drop" : ritual.stage === "steam" ? "cloud" : "ice"} mood={ritual ? "wow" : "happy"} className="w-20 shrink-0" />
       <span className="min-w-0">
         <span className="block font-heading text-3xl leading-none font-extrabold">{ritual ? "Carry on your ritual" : "Water ritual"}</span>
         <span className="mt-1 block leading-snug wrap-break-word">{line}</span>

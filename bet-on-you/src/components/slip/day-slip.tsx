@@ -2,22 +2,28 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
+import { useState } from "react";
+import { Confetti } from "@/components/drip/confetti";
+import { Trail } from "@/components/drip/trail";
 import { RewardIcon } from "@/components/reward-icon";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { formatDay, formatTime } from "@/lib/dates";
 import { buzz } from "@/lib/native";
+import { POINTS } from "@/lib/points";
 import { useGame } from "@/lib/store";
 import type { DayLeg } from "@/lib/types";
 import { useGameView } from "@/lib/use-game-view";
 import { cn } from "@/lib/utils";
 import { PenTick } from "./pen-tick";
-import { Pull } from "./pull";
 import { Stamp } from "./stamp";
 
 /** Today's bet. Every leg is a tap; everything else reacts to it. */
 export function DaySlip() {
   const { today, log, progress: p, active, rewards, price } = useGameView();
   const { toggleLeg, placeSlip } = useGame.getState();
+  const hat = useGame((s) => s.hat);
+  /** The step just finished, for its little burst. */
+  const [burst, setBurst] = useState<string | null>(null);
   if (!log?.legs.length) return null;
 
   const landed = p.done >= p.need;
@@ -26,6 +32,7 @@ export function DaySlip() {
 
   const tick = (leg: DayLeg) => {
     buzz(leg.doneAt ? "tap" : "win");
+    setBurst(leg.doneAt ? null : leg.legId);
     toggleLeg(today, leg.legId);
   };
 
@@ -43,12 +50,12 @@ export function DaySlip() {
           {active.length === 1 && <p className="mt-1 text-lg">{active[0].title}</p>}
         </div>
 
-        <div className="px-5 pt-4 sm:px-7"><Pull done={p.done} need={p.need} icon={rewards.daily.icon} /></div>
+        <div className="px-5 pt-3 sm:px-7"><Trail done={p.done} need={p.need} icon={rewards.daily.icon} hat={hat} /></div>
         <ul className="mt-4">
           {log.legs.map((leg) => {
             const isNext = leg === next;
             return (
-              <li key={leg.legId} className="perforated">
+              <li key={leg.legId} className="perforated relative">
                 <button
                   type="button"
                   role="checkbox"
@@ -62,8 +69,17 @@ export function DaySlip() {
                     {active.length > 1 && <span className="block text-slip-dim">{goalName.get(leg.goalId)}</span>}
                     {isNext && <span className="mt-1 block leading-snug">{leg.tip}</span>}
                   </span>
-                  <span className="shrink-0 pt-1 text-slip-dim">{leg.minutes} min</span>
+                  <span className="shrink-0 text-right">
+                    <span className={cn("figures block rounded-full px-2.5 py-1 text-xl", leg.doneAt ? "bg-slip-shade text-slip-dim" : "bg-steel text-chalk")}>+{POINTS.step}</span>
+                    <span className="mt-1 block text-sm text-slip-dim">{leg.minutes} min</span>
+                  </span>
                 </button>
+                {burst === leg.legId && (
+                  <span className="pointer-events-none absolute top-8 left-9 z-10 sm:left-11" aria-hidden>
+                    <Confetti pieces={14} reach={70} fall={24} />
+                    <motion.span initial={{ y: 0, opacity: 1, scale: 0.6 }} animate={{ y: -46, opacity: [1, 1, 0], scale: 1.2 }} transition={{ duration: 1 }} className="figures absolute -left-5 text-4xl text-steel">+{POINTS.step}</motion.span>
+                  </span>
+                )}
               </li>
             );
           })}
@@ -78,11 +94,11 @@ export function DaySlip() {
           </dl>
           <div className="mt-4">
             {landed ? (
-              <Link href="/payouts" className="flex h-14 items-center justify-center rounded-lg bg-steel font-heading text-2xl font-extrabold text-chalk hover:brightness-95">
+              <Link href="/payouts" className={cn(buttonVariants({ variant: "paper", size: "lg" }), "w-full")}>
                 Go to payouts
               </Link>
             ) : log.placedAt ? (
-              <Link href="/live" className="flex h-14 items-center justify-center gap-3 rounded-lg bg-steel font-heading text-2xl font-extrabold text-chalk hover:brightness-95">
+              <Link href="/live" className={cn(buttonVariants({ variant: "paper", size: "lg" }), "w-full")}>
                 <span className="live-dot size-3 rounded-full bg-pen" /> Go live on the next leg
               </Link>
             ) : (
@@ -93,14 +109,14 @@ export function DaySlip() {
       </div>
 
       <AnimatePresence>
-        {landed && <Stamp key="landed" className="absolute top-20 right-6 text-4xl">Landed</Stamp>}
+        {landed && <Stamp key="landed" className="absolute top-2 right-4 text-4xl">Landed</Stamp>}
       </AnimatePresence>
       <p className="sr-only" role="status">
         {landed ? `Day landed. ${rewards.daily.name} is yours.` : p.oneAway ? "One leg away." : `${p.done} of ${p.total} legs landed.`}
       </p>
 
       {p.oneAway && (
-        <motion.div initial={{ y: -12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mt-3 flex items-center gap-3 rounded-lg bg-steel px-4 py-3 text-chalk">
+        <motion.div initial={{ y: -12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mt-4 flex items-center gap-3 rounded-xl bg-pop lip-[var(--pop-lip)] px-4 py-3 text-chalk">
           <RewardIcon name={rewards.daily.icon} className="size-7 shrink-0" />
           <p className="font-heading text-2xl leading-none font-extrabold">One leg from: {rewards.daily.name}</p>
         </motion.div>
@@ -124,8 +140,8 @@ function Track({ done, total, need, cashoutNeed }: { done: number; total: number
     <div className="flex gap-1.5" aria-hidden>
       {Array.from({ length: total }, (_, i) => (
         <div key={i} className="min-w-0 flex-1">
-          <div className="h-3 overflow-hidden rounded-xs bg-slip-ink/20">
-            <motion.div className="h-full origin-left bg-slip-ink" initial={false} animate={{ scaleX: i < done ? 1 : 0 }} transition={{ type: "spring", stiffness: 300, damping: 26 }} />
+          <div className="h-4 overflow-hidden rounded-full bg-slip-shade">
+            <motion.div className="h-full origin-left bg-steel" initial={false} animate={{ scaleX: i < done ? 1 : 0 }} transition={{ type: "spring", stiffness: 300, damping: 26 }} />
           </div>
           <p className="mt-1 h-5 text-right text-sm font-bold whitespace-nowrap">
             {i + 1 === need ? "Pays out" : i + 1 === cashoutNeed ? "Cash-out" : ""}

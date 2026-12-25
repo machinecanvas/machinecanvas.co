@@ -94,6 +94,8 @@ export interface Settings {
   morningTime: string;
   morningBell: boolean;
   coachVoice: boolean;
+  /** Sounds off. */
+  quiet: boolean;
   /** Whether Claude may be sent goals and tasks. Null until they've been asked. */
   aiConsent: boolean | null;
 }

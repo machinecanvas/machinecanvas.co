@@ -9,7 +9,7 @@ export function PriceBoard() {
   const { price, yesterdayPrice, active } = useGameView();
   const move = price.rung - yesterdayPrice.rung;
   return (
-    <section className="rounded-xl bg-felt p-5" aria-label="Your price">
+    <section className="panel p-5" aria-label="Your price">
       <h2 className="text-2xl">{active.length === 1 ? active[0].title : "You to land your goals"}</h2>
       <div className="mt-4 flex items-end justify-between gap-4">
         <div className="flex gap-1" role="img" aria-label={`Price ${price.label}`}>

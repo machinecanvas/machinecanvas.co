@@ -4,6 +4,7 @@ import { LocalNotifications } from "@capacitor/local-notifications";
 import { Preferences } from "@capacitor/preferences";
 import type { StateStorage } from "zustand/middleware";
 import type { Alert } from "./alerts";
+import { play } from "./sound";
 import type { WidgetDay } from "./widget";
 
 /** True inside the iPhone app, false in a browser. */
@@ -25,8 +26,9 @@ export const appStorage: StateStorage = {
   removeItem: (key) => Preferences.remove({ key }),
 };
 
-/** A tap for small things, a proper buzz for wins. */
+/** A tap for small things, a proper buzz for wins, each with its own little sound. */
 export function buzz(kind: "tap" | "win") {
+  play(kind);
   if (!isApp()) navigator.vibrate?.(kind === "win" ? [12, 40, 24] : 8);
   else void (kind === "win" ? Haptics.notification({ type: NotificationType.Success }) : Haptics.impact({ style: ImpactStyle.Light })).catch(() => {});
 }

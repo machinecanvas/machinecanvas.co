@@ -10,7 +10,7 @@ export function Milestones() {
   return active.map((g) => {
     const week = Math.floor(diffDays(g.startsOn, today) / 7);
     return (
-      <section key={g.id} className="rounded-xl bg-felt p-5">
+      <section key={g.id} className="panel p-5">
         <h2 className="text-3xl">{g.title}</h2>
         <ol className="mt-4 grid gap-2 sm:grid-cols-4">
           {g.milestones.map((m, i) => (

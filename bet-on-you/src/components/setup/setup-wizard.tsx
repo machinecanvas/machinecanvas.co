@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Choice } from "@/components/choice";
 import { RewardIcon } from "@/components/reward-icon";
+import { Drip } from "@/components/drip/drip";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -120,6 +121,7 @@ function Wizard({ onDone }: { onDone: () => void }) {
       <main className="flex-1 py-8">
         {step === 0 && (
           <>
+            <Drip mood="wow" className="float-right w-24 sm:w-32" />
             <Label htmlFor="goal" className="block font-heading text-6xl leading-[0.9] font-black sm:text-7xl">What&apos;s the dream?</Label>
             <p className="mt-3 max-w-[60ch] text-lg text-chalk-dim">Say it big. We&apos;ll break it into steps small enough to do today.</p>
             <Textarea id="goal" value={goal} maxLength={300} onChange={(e) => setGoal(e.target.value)} placeholder="Say it how you'd say it to a mate" className="mt-6 min-h-28 bg-felt text-xl" />
