@@ -36,17 +36,27 @@ Unticking a leg takes back an uncollected reward. Collected ones are final.
 
 - `src/lib/engine.ts`: every rule above, as pure functions, tested in `engine.test.ts`
 - `src/lib/store.ts`: Zustand store, saved to local storage
-- `src/lib/ai/`: the mock planner, coach lines and reward check
+- `src/lib/ai/`: the Claude planner and coach, the built-in templates, and the reward check
 - `src/app/api/plan/route.ts`: goal in, plan out
+- `src/app/api/coach/route.ts`: a task in, coach lines out
 - `src/components/`: `slip`, `board`, `payouts`, `live`, `ritual`, `you`, `setup`, `shell`, and shadcn/ui in `ui`
 
-## Plugging in a real model
+## Claude
 
-Write a `Planner` (see `src/lib/ai/types.ts`) that calls your model and swap it for `mockPlanner` in `src/app/api/plan/route.ts`. The key stays on the server and no screen changes. Validate the model's output against `GoalPlan` before returning it.
+Plans (`/api/plan`) and live coach lines (`/api/coach`) are written by Claude. Put an API key from the [Claude Console](https://platform.claude.com) in `.env.local`, which git ignores, or in your host's environment variables:
 
-## Simulated for now
+```
+ANTHROPIC_API_KEY=...
+```
 
-- **Plans** come from keyword playbooks, not a model.
-- **The live coach** is scripted. It reacts to the timer, to you leaving the tab, and to movement or sound if you turn on the camera or mic. Both are read on the device; nothing is recorded or sent.
+- **No key, or Claude can't be reached:** the app uses its built-in templates and coach lines, and setup says the plan is a general one.
+- **Rules don't depend on the model:** `fitPlan` holds every plan to the person's time and days, and the alcohol and gambling warnings are the app's own.
+- **Goals that could hurt someone** get a message, not a plan.
+- **What's sent:** the goal, minutes and free days for a plan; the "I am" line and the task for the coach. Never the name, rewards or history. This model needs 30-day data retention.
+- **Cost:** both routes are open to anyone who can open the site, and each call is billed. Set a monthly spend limit in the Console, and add rate limiting before sharing it widely.
+
+## Still simulated
+
+- **The live coach's senses.** It reacts to the timer, to you leaving the tab, and to movement or sound if you turn on the camera or mic. Both are read on the device; nothing is recorded or sent.
 - **The morning bell** only rings while the app is open in a tab. Reaching a closed app needs a push server.
 - **Data** lives in one browser, with no accounts or sync.

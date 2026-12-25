@@ -67,7 +67,7 @@ export function SettingsPanel() {
 
       <section>
         <h2 className="text-3xl">Your data</h2>
-        <p className="mt-2 text-chalk-dim">Everything is saved in this browser only.</p>
+        <p className="mt-2 text-chalk-dim">Everything is saved in this browser only. Claude, an AI by Anthropic, sees your goal when you build a plan, and your task when you go live.</p>
         <Button variant="destructive" className="mt-3" onClick={() => setConfirm({ title: "Clear everything?", body: "This deletes your goals, history, streak and payouts from this browser. It can't be undone.", action: "Clear everything", run: () => { reset(); router.push("/"); } })}>Clear everything</Button>
       </section>
 

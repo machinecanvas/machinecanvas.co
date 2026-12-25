@@ -18,9 +18,11 @@ export interface GoalPlan {
   milestones: string[];
   /** Something worth saying before the bet goes on, if anything. */
   note: string | null;
+  /** Who wrote it: Claude, or the app's built-in templates. */
+  source: "claude" | "template";
 }
 
-/** Anything that can turn a goal into a plan. Swap the mock for a real model here. */
+/** Anything that can turn a goal into a plan. */
 export interface Planner {
   plan(req: PlanRequest): Promise<GoalPlan>;
 }

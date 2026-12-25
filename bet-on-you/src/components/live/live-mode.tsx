@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Choice } from "@/components/choice";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { coachLine, type CoachCue } from "@/lib/ai/coach";
+import { coachLine, type CoachCue, type CoachScript } from "@/lib/ai/coach";
 import { useGame } from "@/lib/store";
 import { useGameView } from "@/lib/use-game-view";
 import { cn } from "@/lib/utils";
@@ -30,7 +30,7 @@ const clock = (ms: number) => {
 };
 
 export function LiveMode() {
-  const { today, log } = useGameView();
+  const { today, log, active } = useGameView();
   const voice = useGame((s) => s.settings.coachVoice);
   const { toggleLeg, updateSettings } = useGame.getState();
 
@@ -42,7 +42,9 @@ export function LiveMode() {
   const [asking, setAsking] = useState(false);
 
   const lastSeen = useRef(0);
-  const said = useRef({ halfway: false, time: false, quiet: 0, away: 0 });
+  const latest = useRef("");
+  const script = useRef<CoachScript | null>(null);
+  const said = useRef({ halfway: false, time: false, quiet: 0, away: 0, stuck: 0 });
   const { on, error, level, videoRef, toggle } = useSensors(() => { lastSeen.current = Date.now(); });
   const sensing = on.mic || on.camera;
 
@@ -53,7 +55,7 @@ export function LiveMode() {
 
   const say = (cue: CoachCue, count = 0) => {
     if (!leg) return;
-    const text = coachLine(cue, leg, count);
+    const text = coachLine(cue, leg, count, script.current);
     setLine(text);
     if (useGame.getState().settings.coachVoice && "speechSynthesis" in window) {
       speechSynthesis.cancel();
@@ -103,15 +105,26 @@ export function LiveMode() {
 
   useEffect(() => () => { if ("speechSynthesis" in window) speechSynthesis.cancel(); }, []);
 
+  /** Written while they get going, so the coach never keeps them waiting. */
+  const fetchScript = async (legId: string) => {
+    script.current = null;
+    latest.current = legId;
+    const statement = active.find((g) => g.id === leg?.goalId)?.statement ?? "";
+    const body = JSON.stringify({ statement, task: leg?.title, minutes: leg?.minutes, tip: leg?.tip, starter: leg?.starter });
+    const res = await fetch("/api/coach", { method: "POST", headers: { "Content-Type": "application/json" }, body }).then((r) => r.json()).catch(() => null);
+    if (latest.current === legId) script.current = res?.script ?? null;
+  };
+
   const start = () => {
     if (!leg) return;
     const t = Date.now();
-    said.current = { halfway: false, time: false, quiet: 0, away: 0 };
+    said.current = { halfway: false, time: false, quiet: 0, away: 0, stuck: 0 };
     lastSeen.current = t;
     setNow(t);
     setAsking(false);
     setSession({ legId: leg.legId, totalMs: leg.minutes * 60_000, bankedMs: 0, runningSince: t });
     say("start");
+    void fetchScript(leg.legId);
   };
   const pause = () => {
     setSession((s) => s && { ...s, bankedMs: elapsed, runningSince: null });
@@ -128,7 +141,7 @@ export function LiveMode() {
   const answer = (cue: CoachCue) => {
     lastSeen.current = Date.now();
     setAsking(false);
-    say(cue);
+    say(cue, cue === "stuck" ? said.current.stuck++ : 0);
   };
   const addFive = () => {
     said.current.time = false;
@@ -217,7 +230,7 @@ export function LiveMode() {
             </div>
           )}
           {error && <p className="mt-3 text-destructive" role="alert">{error}</p>}
-          <p className="mt-3 text-sm text-chalk-dim">Camera and mic are optional. They only notice movement and sound, on this device. Nothing is recorded or sent. The coach is scripted for now.</p>
+          <p className="mt-3 text-sm text-chalk-dim">Camera and mic are optional. They only notice movement and sound, on this device. Nothing is recorded or sent. Your task is sent to Claude, an AI, to write what the coach says.</p>
         </section>
       </div>
     </div>

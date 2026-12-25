@@ -172,6 +172,8 @@ const PATTERNS: Record<number, number[]> = {
   7: [1, 2, 3, 4, 5, 6, 0],
 };
 
+export const sessionDays = (daysPerWeek: number) => PATTERNS[daysPerWeek] ?? PATTERNS[5];
+
 export function tidyTitle(goal: string): string {
   const t = goal
     .trim()
@@ -182,8 +184,11 @@ export function tidyTitle(goal: string): string {
   return cut.charAt(0).toUpperCase() + cut.slice(1);
 }
 
-function noteFor(goal: string, category: string): string | null {
-  if (category !== "Cutting down") return null;
+const CUTTING = PLAYBOOKS[0].match;
+
+/** Warnings that must always show for these goals, whoever wrote the plan. */
+export function safetyNote(goal: string): string | null {
+  if (!CUTTING.test(goal)) return null;
   if (/\b(gambl\w*|betting|casino|slots|bookies)\b/i.test(goal)) {
     return "Heads up: this app borrows the look of a betting app. If that's likely to pull you back in, a plainer tracker may serve you better, and that's a good call to make.";
   }
@@ -195,7 +200,7 @@ function noteFor(goal: string, category: string): string | null {
 
 export function buildPlan({ goal, minutesPerDay, daysPerWeek }: PlanRequest): GoalPlan {
   const book = PLAYBOOKS.find((p) => p.match.test(goal)) ?? GENERIC;
-  const sessions = PATTERNS[daysPerWeek] ?? PATTERNS[5];
+  const sessions = sessionDays(daysPerWeek);
   // Five minutes is the smallest leg, so a short budget gets fewer legs.
   const room = Math.max(2, Math.floor(minutesPerDay / 5));
 
@@ -214,7 +219,8 @@ export function buildPlan({ goal, minutesPerDay, daysPerWeek }: PlanRequest): Go
     category: book.category,
     legs,
     milestones: [...book.milestones],
-    note: noteFor(goal, book.category),
+    note: safetyNote(goal),
+    source: "template",
   };
 }
 

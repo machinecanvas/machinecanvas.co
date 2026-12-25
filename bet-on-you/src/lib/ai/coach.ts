@@ -2,7 +2,10 @@ import type { DayLeg } from "../types";
 
 export type CoachCue = "start" | "away" | "quiet" | "halfway" | "stuck" | "break" | "back" | "time";
 
-/** Scripted for now. A real model would take the same cue and leg. */
+/** Lines written for one session. The start line is never among them: it has to be instant. */
+export type CoachScript = Record<Exclude<CoachCue, "start">, string[]>;
+
+/** Built in, for the first line and whenever Claude isn't available. */
 const LINES: Record<CoachCue, ((leg: DayLeg) => string)[]> = {
   start: [
     (l) => `You're live on "${l.title}". First move only, don't think past it.`,
@@ -24,7 +27,9 @@ const LINES: Record<CoachCue, ((leg: DayLeg) => string)[]> = {
   time: [() => "That's time. If it's done, land it. If not, add five and finish strong."],
 };
 
-export function coachLine(cue: CoachCue, leg: DayLeg, count = 0): string {
+export function coachLine(cue: CoachCue, leg: DayLeg, count = 0, script: CoachScript | null = null): string {
+  const written = cue === "start" ? undefined : script?.[cue];
+  if (written?.length) return written[count % written.length];
   const lines = LINES[cue];
   return lines[count % lines.length](leg);
 }

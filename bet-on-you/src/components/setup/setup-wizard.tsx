@@ -90,7 +90,7 @@ function Wizard({ onDone }: { onDone: () => void }) {
 
   const canGo = [goal.trim().length >= 3 && !busy, !!plan && plan.statement.trim().length >= 3 && legsAreValid(plan.legs), rewardsAreValid(rewards), true][step];
   const next = [compile, () => go(2), () => go(3), place][step];
-  const nextLabel = [busy ? "Pricing it up…" : "Build my legs", "Set my rewards", "Check the slip", "Place bet"][step];
+  const nextLabel = [busy ? "Building your steps…" : "Build my legs", "Set my rewards", "Check the slip", "Place bet"][step];
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-4xl flex-col px-4 sm:px-6">
@@ -140,6 +140,7 @@ function Wizard({ onDone }: { onDone: () => void }) {
                 <Choice label="Days a week" value={daysPerWeek} onChange={setDaysPerWeek} options={[3, 4, 5, 6, 7].map((n) => ({ value: n, label: String(n) }))} />
               </div>
             </div>
+            <p className="mt-8 text-sm text-chalk-dim" role="status">{busy ? "This can take up to a minute. Your steps are being written for you." : "Your goal and the time you can give go to Claude, an AI by Anthropic, to write your steps. Your name doesn't."}</p>
             {error && <p className="mt-6 text-destructive" role="alert">{error}</p>}
           </>
         )}
@@ -151,6 +152,7 @@ function Wizard({ onDone }: { onDone: () => void }) {
             <Input id="statement" value={plan.statement} maxLength={80} onChange={(e) => setPlan({ ...plan, statement: e.target.value })} className="h-16 bg-felt font-heading text-3xl font-extrabold text-hot md:text-3xl" />
             <p className="mt-2 text-chalk-dim">You&apos;ll see this every day when you open the app.</p>
             <p className="mt-8 text-lg">Here are the steps that get you there. Change anything that doesn&apos;t fit your life.</p>
+            {plan.source === "template" && <p className="mt-2 text-chalk-dim">This is a general starter plan, so make it yours.</p>}
             {plan.note && <p className="mt-4 rounded-lg bg-felt-raised p-4" role="note">{plan.note}</p>}
             <div className="mt-6"><LegEditor legs={plan.legs} onChange={(legs) => setPlan({ ...plan, legs })} /></div>
           </motion.div>
