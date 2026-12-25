@@ -1,0 +1,65 @@
+name: Bet On You iPhone build
+
+# Builds the app and opens it on a simulated iPhone. Nothing is signed, uploaded to Apple or published.
+on:
+  pull_request:
+    paths:
+      - "bet-on-you/**"
+      - ".github/workflows/bet-on-you-ios.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bet-on-you-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: bet-on-you
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: bet-on-you/package-lock.json
+      - run: npm ci
+      - name: Bundle the screens
+        run: npm run build:app
+      - name: Build with Xcode
+        run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build \
+            | grep -E "error:|warning: .*App/|BUILD|Resolved|failed"
+      - name: Open it on a simulated iPhone
+        run: |
+          APP="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/App.app"
+          test -f "$APP/PrivacyInfo.xcprivacy"
+          test -f "$APP/public/index.html"
+          PHONE=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))] | last | .udid')
+          xcrun simctl bootstatus "$PHONE" -b
+          xcrun simctl install "$PHONE" "$APP"
+          mkdir -p "$RUNNER_TEMP/look"
+          xcrun simctl launch --console-pty "$PHONE" com.machinecanvas.betonyou > "$RUNNER_TEMP/look/app.log" 2>&1 &
+          sleep 25
+          xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/look/opening.png"
+          # Fails if the app has crashed or closed itself.
+          xcrun simctl spawn "$PHONE" launchctl list | grep com.machinecanvas.betonyou
+          cat "$RUNNER_TEMP/look/app.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-look
+          path: ${{ runner.temp }}/look
+          if-no-files-found: ignore
+          retention-days: 14
