@@ -1,0 +1,41 @@
+#!/bin/bash
+# Signs an archive with Apple and sends it to TestFlight.
+# Usage: upload-testflight.sh <App.xcarchive>, with APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_ISSUER_ID and APPLE_API_KEY set.
+set -euo pipefail
+ARCHIVE=$1
+for name in APPLE_TEAM_ID APPLE_KEY_ID APPLE_ISSUER_ID APPLE_API_KEY; do
+  [ -n "${!name:-}" ] || { echo "::error::$name is missing from the testflight environment's secrets"; exit 1; }
+done
+
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+KEY="$WORK/AuthKey_$APPLE_KEY_ID.p8"
+(umask 077; printf '%s\n' "$APPLE_API_KEY" > "$KEY")
+unset APPLE_API_KEY
+grep -q "BEGIN PRIVATE KEY" "$KEY" || { echo "::error::APPLE_API_KEY should be the whole text of the .p8 file, including its BEGIN and END lines"; exit 1; }
+
+cat > "$WORK/options.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>method</key><string>app-store-connect</string>
+	<key>destination</key><string>export</string>
+	<key>signingStyle</key><string>automatic</string>
+	<key>teamID</key><string>$APPLE_TEAM_ID</string>
+	<key>manageAppVersionAndBuildNumber</key><false/>
+</dict>
+</plist>
+PLIST
+xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$WORK/out" -exportOptionsPlist "$WORK/options.plist" \
+  -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$APPLE_KEY_ID" -authenticationKeyIssuerID "$APPLE_ISSUER_ID"
+
+IPA=$(ls "$WORK"/out/*.ipa)
+unzip -q "$IPA" -d "$WORK/check"
+for part in "$WORK/check/Payload/App.app" "$WORK/check/Payload/App.app/PlugIns/BetWidget.appex"; do
+  codesign -d --entitlements - --xml "$part" 2>/dev/null | grep -q group.com.machinecanvas.betonyou \
+    || { echo "::error::$(basename "$part") lost its shared folder when signed, so the widget would stay empty. Nothing was uploaded."; exit 1; }
+done
+
+API_PRIVATE_KEYS_DIR="$WORK" xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$APPLE_KEY_ID" --apiIssuer "$APPLE_ISSUER_ID"
+echo "Sent to TestFlight. Apple usually takes a few minutes to process it."

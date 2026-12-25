@@ -60,6 +60,15 @@ In Xcode, choose your team under Signing & Capabilities, pick a phone, and press
 - **App ID:** `com.machinecanvas.betonyou`, in `capacitor.config.ts` and the Xcode project. It can't change once the app is uploaded to App Store Connect.
 - **Before submitting:** a privacy policy page, screenshots, the age-rating questions, and an update to `PrivacyInfo.xcprivacy` if what's collected changes.
 
+### TestFlight
+
+`.github/workflows/bet-on-you-testflight.yml` builds a private test version on GitHub's Mac and sends it to Apple. It never submits to the App Store. In the repository's settings, make an environment called `testflight`, add yourself as a required reviewer, and give it four secrets:
+
+- `APPLE_TEAM_ID`: from Membership details in your Apple Developer account
+- `APPLE_KEY_ID`, `APPLE_ISSUER_ID` and `APPLE_API_KEY`: from a team key with Admin access, made in App Store Connect under Users and Access, Integrations. `APPLE_API_KEY` is the whole text of the `.p8` file
+
+Then add the `testflight` label to a pull request, and approve the run when GitHub asks.
+
 ## Claude
 
 Plans (`/api/plan`) and live coach lines (`/api/coach`) are written by Claude. Put an API key from the [Claude Console](https://platform.claude.com) in `.env.local`, which git ignores, or in your host's environment variables:
