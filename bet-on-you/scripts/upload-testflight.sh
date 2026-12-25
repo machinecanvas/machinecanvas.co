@@ -7,6 +7,14 @@ for name in APPLE_TEAM_ID APPLE_KEY_ID APPLE_ISSUER_ID APPLE_API_KEY; do
   [ -n "${!name:-}" ] || { echo "::error::$name is missing from the testflight environment's secrets"; exit 1; }
 done
 
+# Values pasted into GitHub often carry a stray space or line break, which Apple then treats as part of the ID.
+for name in APPLE_TEAM_ID APPLE_KEY_ID APPLE_ISSUER_ID; do
+  printf -v "$name" '%s' "$(printf '%s' "${!name}" | tr -d '[:space:]')"
+done
+[[ $APPLE_TEAM_ID =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::APPLE_TEAM_ID should be 10 capital letters and numbers"; exit 1; }
+[[ $APPLE_KEY_ID =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::APPLE_KEY_ID should be 10 capital letters and numbers"; exit 1; }
+[[ $APPLE_ISSUER_ID =~ ^[0-9a-fA-F-]{36}$ ]] || { echo "::error::APPLE_ISSUER_ID should be 36 characters, with dashes"; exit 1; }
+
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 KEY="$WORK/AuthKey_$APPLE_KEY_ID.p8"
