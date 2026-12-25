@@ -47,7 +47,7 @@ const COPY: Record<RitualStage, { title: string; body: string; action: string }>
   },
   done: {
     title: "It's yours",
-    body: "You've spoken it, sent it and sealed it. Now take today's step, and keep an eye out for the evidence.",
+    body: "You've spoken it, sent it and sealed it. Now help it along. Do one real thing towards it today.",
     action: "",
   },
 };
@@ -158,7 +158,7 @@ function Running({ ritual, now, onNext, onDrop, onAgain }: { ritual: Ritual; now
       </div>
       {ritual.stage === "done" ? (
         <div className="mt-5 grid gap-2">
-          <Link href="/" className={cn(buttonVariants({ variant: "paper", size: "lg" }))}>Take today&apos;s step</Link>
+          <Link href="/move" className={cn(buttonVariants({ variant: "paper", size: "lg" }))}>Make your move</Link>
           <Link href="/daydream" className={cn(buttonVariants({ variant: "ghost" }), "hover:bg-slip-shade hover:text-slip-ink")}>Daydream about it</Link>
           <Button variant="ghost" className="hover:bg-slip-shade hover:text-slip-ink" onClick={onAgain}>Set another intention</Button>
         </div>

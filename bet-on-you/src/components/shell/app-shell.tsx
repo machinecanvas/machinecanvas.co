@@ -18,7 +18,7 @@ const NAV = [
   { href: "/form", label: "Form", icon: Activity },
 ];
 
-const isOn = (href: string, path: string) => path === href || (href === "/ritual" && (path === "/daydream" || path === "/evidence"));
+const isOn = (href: string, path: string) => path === href || (href === "/ritual" && (path === "/daydream" || path === "/move" || path === "/evidence"));
 
 export function Wordmark() {
   return (

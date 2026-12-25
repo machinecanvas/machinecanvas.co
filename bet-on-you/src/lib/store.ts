@@ -32,6 +32,8 @@ export interface GameData {
   signs: Sign[];
   /** The last day the evidence was read back on. */
   readBackOn: DateKey | null;
+  /** The real-world thing they've said they'll do. It waits until it's done or changed. */
+  move: string | null;
 }
 
 interface GameState extends GameData {
@@ -59,6 +61,8 @@ interface GameState extends GameData {
   addSign: (text: string) => void;
   removeSign: (id: string) => void;
   readBack: () => void;
+  setMove: (move: string | null) => void;
+  finishMove: () => void;
   updateSettings: (patch: Partial<Settings>) => void;
   loadDemo: () => void;
   reset: () => void;
@@ -86,6 +90,7 @@ export const emptyGame = (): GameData => ({
   daydreams: {},
   signs: [],
   readBackOn: null,
+  move: null,
 });
 
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -208,6 +213,9 @@ export const useGame = create<GameState>()(
       daydream: () => set((s) => ({ daydreams: { ...s.daydreams, [s.today]: (s.daydreams[s.today] ?? 0) + 1 } })),
       addSign: (text) => set((s) => ({ signs: [{ id: newId(), text, at: Date.now() }, ...s.signs] })),
       removeSign: (id) => set((s) => ({ signs: s.signs.filter((x) => x.id !== id) })),
+      setMove: (move) => set({ move }),
+      // Something they did is the best evidence there is, so it goes in the journal.
+      finishMove: () => set((s) => (s.move ? { move: null, signs: [{ id: newId(), text: `I did it: ${s.move}`, at: Date.now() }, ...s.signs] } : s)),
       readBack: () => set((s) => ({ readBackOn: s.today })),
 
       seeMorning: () => set((s) => ({ morningSeen: s.today })),
@@ -238,8 +246,8 @@ export const useGame = create<GameState>()(
       },
       // Loaded by hand in AppProvider, after the server-rendered page has hydrated.
       skipHydration: true,
-      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn }): GameData => ({
-        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn,
+      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move }): GameData => ({
+        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move,
       }),
     },
   ),
