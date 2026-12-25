@@ -45,6 +45,8 @@ jobs:
           swiftc scripts/widget-check/main.swift ios/App/BetWidget/{Days,Face}.swift -o "$RUNNER_TEMP/widget-check"
           "$RUNNER_TEMP/widget-check" "$RUNNER_TEMP/look"
       - name: Build with Xcode
+        if: ${{ !cancelled() }}
+        id: xcode
         run: |
           xcodebuild -version
           set -o pipefail
@@ -53,6 +55,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual build \
             | grep -E "error:|warning: .*App/|BUILD|Resolved|failed"
       - name: Open it on a simulated iPhone
+        if: ${{ !cancelled() && steps.xcode.outcome == 'success' }}
         run: |
           APP="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/App.app"
           test -f "$APP/PrivacyInfo.xcprivacy"

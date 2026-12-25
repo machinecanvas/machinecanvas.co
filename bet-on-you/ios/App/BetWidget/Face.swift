@@ -14,7 +14,8 @@ struct Face: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(day.line)
                 .font(.system(size: wide ? 40 : 30, weight: .black).width(.compressed))
-                .minimumScaleFactor(0.5)
+                // Small enough for the longest line the app allows, on the smallest iPhone.
+                .minimumScaleFactor(0.38)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             if day.total > 0 {
                 HStack(spacing: 4) {

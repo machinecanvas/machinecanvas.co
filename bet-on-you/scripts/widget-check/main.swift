@@ -26,13 +26,13 @@ check("works on a phone set to another calendar", Days.schedule([day(2)], now: a
 
 let out = URL(fileURLWithPath: CommandLine.arguments[1])
 func line(_ text: String, _ total: Int, _ done: Int) -> WidgetDay { WidgetDay(date: "2026-03-02", line: text, total: total, done: done) }
-let long = "I run my own busy bakery in Leeds and people queue round the corner for it now"
+let long = "I run my own busy bakery in Leeds and people queue round the corner for it today"
 let faces: [(String, WidgetDay, [String])] = [
     ("part", line("I run my own bakery", 3, 1), ["bakery", "1 of 3 landed"]),
     ("done", line("I run my own bakery", 3, 3), ["All landed today"]),
     ("rest", line("I run my own bakery", 0, 0), ["Rest day"]),
-    ("long", line(long, 4, 0), ["corner for it now", "4 steps today"]),
-    ("empty", .empty, ["Back yourself", "Tap to place your bet"]),
+    ("long", line(long, 4, 0), ["corner for it today", "4 steps today"]),
+    ("empty", .empty, ["Back yourself", "Tap to start"]),
 ]
 
 MainActor.assumeIsolated {

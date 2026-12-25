@@ -11,7 +11,7 @@ struct WidgetDay: Codable, Equatable {
     static let empty = WidgetDay(date: "", line: "Back yourself", total: 0, done: 0)
 
     var status: String {
-        if date.isEmpty { return "Tap to place your bet" }
+        if date.isEmpty { return "Tap to start" }
         if total == 0 { return "Rest day" }
         if done >= total { return "All landed today" }
         if done == 0 { return total == 1 ? "1 step today" : "\(total) steps today" }
