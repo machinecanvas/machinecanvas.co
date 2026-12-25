@@ -10,6 +10,7 @@ import type { DayLeg } from "@/lib/types";
 import { useGameView } from "@/lib/use-game-view";
 import { cn } from "@/lib/utils";
 import { PenTick } from "./pen-tick";
+import { Pull } from "./pull";
 import { Stamp } from "./stamp";
 
 /** Today's bet. Every leg is a tap; everything else reacts to it. */
@@ -41,6 +42,7 @@ export function DaySlip() {
           {active.length === 1 && <p className="mt-1 text-lg">{active[0].title}</p>}
         </div>
 
+        <div className="px-5 pt-4 sm:px-7"><Pull done={p.done} need={p.need} icon={rewards.daily.icon} /></div>
         <ul className="mt-4">
           {log.legs.map((leg) => {
             const isNext = leg === next;
@@ -80,24 +82,24 @@ export function DaySlip() {
               </Link>
             ) : log.placedAt ? (
               <Link href="/live" className="flex h-14 items-center justify-center gap-3 rounded-lg bg-slip-ink font-heading text-2xl font-extrabold text-slip">
-                <span className="live-dot size-3 rounded-full bg-flare" /> Go live on the next leg
+                <span className="live-dot size-3 rounded-full bg-slip" /> Go live on the next leg
               </Link>
             ) : (
-              <Button size="lg" onClick={placeSlip} className="w-full bg-slip-ink text-slip hover:bg-slip-ink/90">Place today&apos;s bet</Button>
+              <Button variant="paper" size="lg" onClick={placeSlip} className="w-full">Place today&apos;s bet</Button>
             )}
           </div>
         </div>
       </div>
 
       <AnimatePresence>
-        {landed && <Stamp key="landed" className="absolute top-20 right-6 bg-slip text-4xl">Landed</Stamp>}
+        {landed && <Stamp key="landed" className="absolute top-20 right-6 text-4xl">Landed</Stamp>}
       </AnimatePresence>
       <p className="sr-only" role="status">
         {landed ? `Day landed. ${rewards.daily.name} is yours.` : p.oneAway ? "One leg away." : `${p.done} of ${p.total} legs landed.`}
       </p>
 
       {p.oneAway && (
-        <motion.div initial={{ y: -12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mt-3 flex items-center gap-3 rounded-lg bg-flare px-4 py-3 text-slip-ink">
+        <motion.div initial={{ y: -12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mt-3 flex items-center gap-3 rounded-lg bg-steel px-4 py-3 text-turf">
           <RewardIcon name={rewards.daily.icon} className="size-7 shrink-0" />
           <p className="font-heading text-2xl leading-none font-extrabold">One leg from: {rewards.daily.name}</p>
         </motion.div>

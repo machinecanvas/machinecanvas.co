@@ -10,10 +10,10 @@ import { cn } from "@/lib/utils";
 
 const CELL: Record<DayStatus, { label: string; className: string }> = {
   won: { label: "landed", className: "bg-slip text-slip-ink" },
-  part: { label: "part-landed", className: "bg-[linear-gradient(to_top,var(--slip-shade)_50%,var(--felt-raised)_50%)]" },
+  part: { label: "part-landed", className: "bg-[linear-gradient(to_top,var(--slip)_50%,var(--felt-raised)_50%)]" },
   miss: { label: "missed", className: "bg-felt-raised text-chalk-dim" },
   rest: { label: "rest day", className: "border border-dashed border-input text-chalk-dim" },
-  open: { label: "today, in play", className: "border-2 border-flare" },
+  open: { label: "today, in play", className: "border-2 border-steel" },
   upcoming: { label: "to come", className: "border border-input" },
 };
 

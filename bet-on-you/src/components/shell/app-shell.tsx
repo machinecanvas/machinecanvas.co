@@ -55,7 +55,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="figures text-2xl">{streak}</span>
             </Link>
             <Link href="/form" className="flex h-10 items-center rounded-lg bg-felt px-2.5" aria-label={`Your price is ${price.label}`}>
-              <span className="figures text-2xl text-slip">{price.label}</span>
+              <span className="figures text-2xl text-hot">{price.label}</span>
             </Link>
             <Link href="/settings" className="grid size-10 place-items-center rounded-lg text-chalk-dim lg:hidden" aria-label="Settings"><Settings className="size-5" /></Link>
           </div>
@@ -63,7 +63,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {isDemo && (
           <div className="flex flex-wrap items-center justify-center gap-x-3 bg-felt-raised px-4 py-2 text-center text-sm">
             <span>This is demo data.</span>
-            <Link href="/setup" className="font-bold text-slip underline underline-offset-4">Place your own bet</Link>
+            <Link href="/setup" className="font-bold text-hot underline underline-offset-4">Place your own bet</Link>
           </div>
         )}
         <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 lg:px-8 lg:pb-12">{children}</main>
@@ -84,13 +84,13 @@ function NavLink({ href, label, icon: Icon, active, badge, side }: (typeof NAV)[
       className={cn(
         "relative flex items-center font-bold text-chalk-dim transition-colors hover:text-chalk",
         side ? "h-12 gap-3 rounded-lg px-3" : "h-16 flex-col justify-center gap-1 text-[13px]",
-        active && (side ? "bg-slip text-slip-ink hover:text-slip-ink" : "text-slip hover:text-slip"),
+        active && (side ? "bg-slip text-slip-ink hover:text-slip-ink" : "text-hot hover:text-hot"),
       )}
     >
       <Icon className="size-5" aria-hidden />
       {label}
       {badge > 0 && (
-        <span className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-flare px-1 text-[13px] text-slip-ink", side ? "ml-auto" : "absolute top-1.5 left-1/2 ml-2")}>
+        <span className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-steel px-1 text-[13px] text-turf", side ? "ml-auto" : "absolute top-1.5 left-1/2 ml-2")}>
           {badge}<span className="sr-only"> ready to collect</span>
         </span>
       )}

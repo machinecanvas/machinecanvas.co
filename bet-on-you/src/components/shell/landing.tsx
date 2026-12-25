@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { buttonVariants, Button } from "@/components/ui/button";
 import { PenTick } from "@/components/slip/pen-tick";
+import { FieldLines } from "@/components/slip/pull";
 import { Stamp } from "@/components/slip/stamp";
 import { useGame } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,7 @@ export function Landing() {
   const returning = useGame((s) => s.goals.length > 0);
 
   return (
-    <main className="mx-auto grid min-h-dvh max-w-6xl grid-rows-[auto_1fr] px-5 py-6">
+    <main className="relative isolate mx-auto overflow-x-clip grid min-h-dvh max-w-6xl grid-rows-[auto_1fr] px-5 py-6">
       <div className="flex items-center justify-between">
         <Wordmark />
         {returning && <Link href="/payouts" className="font-bold text-chalk-dim underline underline-offset-4">Your payouts</Link>}
@@ -39,6 +40,7 @@ export function Landing() {
         </div>
 
         <div className="relative mx-auto w-full max-w-sm rotate-3" aria-hidden>
+          <FieldLines lines={8} className="absolute -inset-x-6 -inset-y-16 -z-10 h-[calc(100%+8rem)] w-[calc(100%+3rem)] text-hot" strength={0.6} />
           <div className="slip-paper torn">
             <div className="px-6 py-4">
               <p className="font-heading text-4xl font-black">Run a 5k</p>

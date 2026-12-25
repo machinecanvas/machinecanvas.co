@@ -40,7 +40,7 @@ export function WinOverlay() {
                     <p className="mt-3 font-heading text-4xl leading-none font-black wrap-break-word">{win.name}</p>
                   </motion.div>
                   <div className="mt-8 grid gap-2">
-                    <Button size="lg" className="bg-slip-ink text-slip hover:bg-slip-ink/90" onClick={() => { dismiss(); router.push("/payouts"); }}>Go to payouts</Button>
+                    <Button variant="paper" size="lg" onClick={() => { dismiss(); router.push("/payouts"); }}>Go to payouts</Button>
                     <Button variant="ghost" className="hover:bg-slip-shade hover:text-slip-ink dark:hover:bg-slip-shade" onClick={dismiss}>Save it for later</Button>
                   </div>
                 </div>
@@ -58,7 +58,7 @@ export function WinOverlay() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 80, opacity: 0 }}
             onClick={dismiss}
-            className="fixed inset-x-4 bottom-20 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-win p-4 text-left text-slip-ink lg:bottom-6"
+            className="fixed inset-x-4 bottom-20 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-steel p-4 text-left text-turf lg:bottom-6"
           >
             <RewardIcon name={win.icon} className="size-7 shrink-0" />
             <span role="status" className="leading-tight"><b className="block">{win.name} unlocked</b>{win.tier === "cashout" ? "Finish the slip to upgrade it." : "Keep going for the full week."}</span>
@@ -69,7 +69,7 @@ export function WinOverlay() {
   );
 }
 
-const COLOURS = ["bg-slip", "bg-flare", "bg-chalk", "bg-win"];
+const COLOURS = ["bg-slip", "bg-steel", "bg-hot"];
 
 /** Torn betting slips, thrown in the air. Fixed spread, so no two renders disagree. */
 function Scraps() {

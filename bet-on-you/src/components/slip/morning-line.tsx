@@ -39,7 +39,7 @@ export function MorningLine() {
           <p className="mt-1 text-chalk-dim">{body}</p>
           {status !== "won" && open.length > 0 && (
             <details className="mt-3">
-              <summary className="cursor-pointer font-bold text-slip underline underline-offset-4">Did one and forgot to tick it?</summary>
+              <summary className="cursor-pointer font-bold text-hot underline underline-offset-4">Did one and forgot to tick it?</summary>
               <ul className="mt-3 space-y-2">
                 {open.map((l) => (
                   <li key={l.legId} className="flex items-center justify-between gap-3">

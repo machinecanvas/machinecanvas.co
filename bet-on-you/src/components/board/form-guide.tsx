@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils";
 
 const MARK: Partial<Record<DayStatus, [letter: string, word: string, className: string]>> = {
   won: ["W", "Landed", "bg-slip text-slip-ink"],
-  part: ["P", "Part-landed", "bg-felt-raised text-slip"],
+  part: ["P", "Part-landed", "bg-felt-raised text-hot"],
   miss: ["–", "Missed", "bg-felt-raised text-chalk-dim"],
   rest: ["R", "Rest day", "border border-dashed border-input text-chalk-dim"],
-  open: ["", "In play", "border-2 border-flare"],
+  open: ["", "In play", "border-2 border-steel"],
 };
 
 const verdict = (form: number) =>
@@ -30,7 +30,7 @@ export function FormGuide() {
     <div className="grid gap-5 lg:grid-cols-2">
       <section className="rounded-xl bg-felt p-6">
         <h2 className="text-2xl">Form rating</h2>
-        <p className="figures mt-3 text-[9rem] text-slip">{form}</p>
+        <p className="figures mt-3 text-[9rem] text-hot">{form}</p>
         <div className="mt-3 h-3 overflow-hidden rounded-xs bg-felt-raised" role="meter" aria-label="Form rating" aria-valuenow={form} aria-valuemin={0} aria-valuemax={100}>
           <div className="h-full bg-slip transition-[width] duration-500" style={{ width: `${form}%` }} />
         </div>

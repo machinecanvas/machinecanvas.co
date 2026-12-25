@@ -50,9 +50,9 @@ function Ticket({ voucher: v }: { voucher: Voucher }) {
   const collect = useGame((s) => s.collect);
   const [torn, setTorn] = useState(false);
   const weekly = v.tier === "weekly";
-  const bg = weekly ? "bg-flare" : "bg-slip";
+  const bg = weekly ? "bg-steel text-turf" : "bg-slip text-slip-ink";
   return (
-    <motion.li layout exit={{ opacity: 0, y: 24 }} className="flex text-slip-ink">
+    <motion.li layout exit={{ opacity: 0, y: 24 }} className="flex">
       <motion.div animate={torn ? { x: -10, rotate: -3 } : {}} className={`min-w-0 flex-1 rounded-l-xl p-5 ${bg}`}>
         <RewardIcon name={v.icon} className="size-8" />
         <h2 className="mt-3 text-4xl font-black wrap-break-word">{v.name}</h2>
@@ -64,7 +64,7 @@ function Ticket({ voucher: v }: { voucher: Voucher }) {
         onAnimationComplete={() => torn && collect(v.id)}
         className={`grid w-32 shrink-0 place-items-center rounded-r-xl border-l-3 border-dashed border-turf ${bg}`}
       >
-        <Button onClick={() => { navigator.vibrate?.(30); setTorn(true); }} disabled={torn} aria-label={`Collect ${v.name}`} className="bg-slip-ink text-chalk hover:bg-slip-ink/85 focus-visible:ring-slip-ink">
+        <Button variant={weekly ? "default" : "paper"} onClick={() => { navigator.vibrate?.(30); setTorn(true); }} disabled={torn} aria-label={`Collect ${v.name}`}>
           Collect
         </Button>
       </motion.div>

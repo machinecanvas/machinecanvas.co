@@ -65,7 +65,7 @@ export function RewardEditor({ goals, rewards, rules, onRewards, onRules }: {
             <div className="mt-2 grid grid-cols-6 gap-1" role="group" aria-label={`Icon for ${title}`}>
               {REWARD_ICONS.map((icon) => (
                 <button key={icon} type="button" aria-label={icon} aria-pressed={reward.icon === icon} onClick={() => set({ icon })}
-                  className={cn("grid h-11 place-items-center rounded-md", reward.icon === icon ? "bg-felt-raised text-slip" : "text-chalk-dim hover:text-chalk")}>
+                  className={cn("grid h-11 place-items-center rounded-md", reward.icon === icon ? "bg-felt-raised text-hot" : "text-chalk-dim hover:text-chalk")}>
                   <RewardIcon name={icon} className="size-5" />
                 </button>
               ))}

@@ -19,7 +19,7 @@ export function PriceBoard() {
           {move === 0 ? (
             <span className="text-chalk-dim">Steady since yesterday</span>
           ) : move > 0 ? (
-            <span className="text-win"><TrendingUp className="mr-1 inline size-5" aria-hidden />Shortening<span className="block text-chalk-dim">from {yesterdayPrice.label}</span></span>
+            <span className="text-steel"><TrendingUp className="mr-1 inline size-5" aria-hidden />Shortening<span className="block text-chalk-dim">from {yesterdayPrice.label}</span></span>
           ) : (
             <span className="text-chalk"><TrendingDown className="mr-1 inline size-5" aria-hidden />Drifting<span className="block text-chalk-dim">from {yesterdayPrice.label}</span></span>
           )}
@@ -40,7 +40,7 @@ function Flap({ char }: { char: string }) {
           animate={{ rotateX: 0 }}
           exit={{ rotateX: -90 }}
           transition={{ duration: 0.22 }}
-          className="figures absolute text-6xl text-slip"
+          className="figures absolute text-6xl text-hot"
         >
           {char}
         </motion.span>

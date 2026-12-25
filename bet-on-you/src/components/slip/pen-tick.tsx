@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 
-/** The box on the slip, ticked by hand in bookie's-pen blue. */
+/** The box on the slip, ticked by hand. */
 export function PenTick({ done }: { done: boolean }) {
   return (
     <span className="relative size-8 shrink-0 rounded-sm border-2 border-slip-ink" aria-hidden>

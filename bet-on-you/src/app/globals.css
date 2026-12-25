@@ -7,26 +7,26 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * One look, always dark: floodlit turf, with the yellow carbon-copy slip as the
- * brightest thing on every screen. Slip ink, pen and stamp are only used on paper.
+ * One look, always dark: a magnet. One solid red, bare steel white, and burgundy
+ * behind them. Flat colour only, with no gradients and no second hue.
  */
 :root {
   color-scheme: dark;
 
-  --turf: #0a1613;
-  --felt: #11231e;
-  --felt-raised: #1a3029;
-  --rail: #29463c;
-  --chalk: #f3f7f2;
-  --chalk-dim: #a3bbb0;
-  --slip: #ffdf4d;
-  --slip-shade: #f0c92c;
-  --slip-ink: #17201c;
-  --slip-dim: #5c4f12;
-  --pen: #1b39c9;
-  --stamp: #b3201a;
-  --flare: #ff6b35;
-  --win: #4fe0a0;
+  --turf: #22070a;
+  --felt: #340d11;
+  --felt-raised: #4a161b;
+  --rail: #66242a;
+  --chalk: #fbf6f3;
+  --chalk-dim: #dbb0ac;
+  --slip: #d41a15;
+  --slip-shade: #bb1510;
+  --slip-ink: #ffffff;
+  --slip-dim: #ffeeeb;
+  --pen: #ffffff;
+  --stamp: #ffffff;
+  --hot: #ff7a6b;
+  --steel: #f1eeec;
 
   --background: var(--turf);
   --foreground: var(--chalk);
@@ -44,8 +44,8 @@
   --accent-foreground: var(--chalk);
   --destructive: #ff8a7a;
   --border: var(--rail);
-  --input: #4a6d60;
-  --ring: var(--slip);
+  --input: #a85a5c;
+  --ring: var(--hot);
   --radius: 0.75rem;
 }
 
@@ -65,8 +65,8 @@
   --color-slip-dim: var(--slip-dim);
   --color-pen: var(--pen);
   --color-stamp: var(--stamp);
-  --color-flare: var(--flare);
-  --color-win: var(--win);
+  --color-hot: var(--hot);
+  --color-steel: var(--steel);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -144,7 +144,7 @@
 }
 
 @utility perforated {
-  border-top: 2px dashed color-mix(in srgb, var(--slip-ink) 35%, transparent);
+  border-top: 2px dashed color-mix(in srgb, var(--slip-ink) 45%, transparent);
 }
 
 .flame-tongue {
@@ -165,7 +165,16 @@
   animation: one-away 1.4s ease-in-out infinite;
 }
 @keyframes one-away {
-  50% { background-color: color-mix(in srgb, var(--flare) 45%, var(--slip)); }
+  50% { background-color: #22070a80; }
+}
+
+/* Force flowing from you to the reward. */
+.field-line {
+  stroke-dasharray: 10 7;
+  animation: field-flow 1.6s linear infinite;
+}
+@keyframes field-flow {
+  to { stroke-dashoffset: -34; }
 }
 
 .live-dot {

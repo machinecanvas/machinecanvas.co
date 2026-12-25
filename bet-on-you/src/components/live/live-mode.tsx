@@ -157,11 +157,11 @@ export function LiveMode() {
     <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
       <section className="rounded-xl bg-felt p-5 sm:p-7" aria-label="Session">
         <div className="flex items-center gap-2 font-bold">
-          <span className={cn("size-3 rounded-full", running ? "live-dot bg-flare" : "bg-rail")} />
+          <span className={cn("size-3 rounded-full", running ? "live-dot bg-hot" : "bg-rail")} />
           {running ? "Live" : session ? "Paused" : "Ready"}
         </div>
         <h2 className="mt-3 text-4xl sm:text-5xl">{leg.title}</h2>
-        <p className={cn("figures mt-5 text-[clamp(7rem,28vw,13rem)]", session && left <= 0 ? "text-win" : "text-slip")} role="timer">
+        <p className={cn("figures mt-5 text-[clamp(7rem,28vw,13rem)]", session && left <= 0 ? "text-steel" : "text-hot")} role="timer">
           {clock(session ? left : leg.minutes * 60_000)}
         </p>
         <div className="mt-4 h-3 overflow-hidden rounded-xs bg-felt-raised">
@@ -213,7 +213,7 @@ export function LiveMode() {
           <video ref={videoRef} muted playsInline aria-label="Your camera" className={cn("mt-3 aspect-video w-full -scale-x-100 rounded-lg bg-turf object-cover", !on.camera && "hidden")} />
           {on.mic && (
             <div className="mt-3 h-2 overflow-hidden rounded-xs bg-felt-raised" aria-hidden>
-              <div className="h-full origin-left bg-win transition-transform duration-150" style={{ transform: `scaleX(${level})` }} />
+              <div className="h-full origin-left bg-steel transition-transform duration-150" style={{ transform: `scaleX(${level})` }} />
             </div>
           )}
           {error && <p className="mt-3 text-destructive" role="alert">{error}</p>}
@@ -225,13 +225,13 @@ export function LiveMode() {
 }
 
 function PaperButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
-  return <Button onClick={onClick} className="bg-slip-ink text-slip hover:bg-slip-ink/85">{children}</Button>;
+  return <Button variant="paper" onClick={onClick}>{children}</Button>;
 }
 
 function Toggle({ on, onClick, label, icons: [On, Off] }: { on: boolean; onClick: () => void; label: string; icons: [typeof Mic, typeof Mic] }) {
   const Icon = on ? On : Off;
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={cn("grid h-18 place-items-center content-center gap-1 rounded-lg font-bold transition-colors", on ? "bg-win text-slip-ink" : "bg-felt-raised")}>
+    <button type="button" aria-pressed={on} onClick={onClick} className={cn("grid h-18 place-items-center content-center gap-1 rounded-lg font-bold transition-colors", on ? "bg-steel text-turf" : "bg-felt-raised")}>
       <Icon className="size-5" aria-hidden />{label}
     </button>
   );
