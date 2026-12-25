@@ -1,0 +1,201 @@
+import { describe, expect, it } from "vitest";
+import { buildPlan, tidyTitle } from "./ai/mock-planner";
+import { rewardClash } from "./ai/reward-check";
+import { addDays, diffDays, weekday } from "./dates";
+import { demoState } from "./demo";
+import {
+  accaFor, currentStreak, dayProgress, dayStatus, fillDays, formRating, OPENING_PRICE, priceFor, rebuildDay, settleVouchers, type Days,
+} from "./engine";
+import type { DayLog, Goal, Rewards, Rules, Voucher } from "./types";
+
+const START = "2026-03-02"; // a Monday
+const rules: Rules = { dailyPct: 100, cashoutPct: 50, weeklyDays: 5, weeklyPartialDays: 3 };
+const rewards: Rewards = {
+  daily: { name: "Joint", icon: "leaf" },
+  cashout: { name: "Coffee", icon: "coffee" },
+  weekly: { name: "Takeaway", icon: "pizza" },
+  weeklyPartial: { name: "Film", icon: "tv" },
+};
+
+const day = (date: string, done: number, total = 4): DayLog => ({
+  date,
+  placedAt: null,
+  legs: Array.from({ length: total }, (_, i) => ({
+    legId: `l${i}`, goalId: "g", title: `Leg ${i}`, minutes: 10, effort: 1, tip: "", starter: "", doneAt: i < done ? 1 : null,
+  })),
+});
+/** Days from START with this many of four legs done; -1 is a rest day. */
+const run = (...done: number[]): Days =>
+  Object.fromEntries(done.map((n, i) => {
+    const d = addDays(START, i);
+    return [d, n < 0 ? day(d, 0, 0) : day(d, n)];
+  }));
+const goalOn = (days: number[]): Goal => ({
+  id: "g", title: "G", raw: "g", category: "x", startsOn: START, milestones: [], archived: false,
+  legs: [{ id: "l0", goalId: "g", title: "Leg", minutes: 10, effort: 1, days, tip: "", starter: "" }],
+});
+const EVERY = [0, 1, 2, 3, 4, 5, 6];
+
+describe("dates", () => {
+  it("counts whole days across a clock change and a year end", () => {
+    expect(diffDays("2026-03-28", "2026-03-30")).toBe(2);
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(weekday(START)).toBe(1);
+  });
+});
+
+describe("a day", () => {
+  it("lands at the chosen share and part-lands at the smaller one", () => {
+    expect(dayProgress(day(START, 0), rules)).toMatchObject({ need: 4, cashoutNeed: 2 });
+    expect(dayProgress(day(START, 0, 5), { ...rules, dailyPct: 80 }).need).toBe(4);
+    expect(dayStatus(day(START, 2), rules, START, addDays(START, 1))).toBe("part");
+    expect(dayStatus(day(START, 1), rules, START, addDays(START, 1))).toBe("miss");
+    expect(dayStatus(day(START, 1), rules, START, START)).toBe("open");
+  });
+  it("has no smaller tier when there is only one leg", () => {
+    expect(dayProgress(day(START, 0, 1), rules)).toMatchObject({ need: 1, cashoutNeed: null, oneAway: false });
+  });
+  it("flags the last leg as one away", () => {
+    expect(dayProgress(day(START, 3), rules).oneAway).toBe(true);
+    expect(dayProgress(day(START, 2), rules).oneAway).toBe(false);
+  });
+  it("keeps finished legs when the goal changes under it", () => {
+    const log = { ...day(START, 1), placedAt: 5 };
+    const next = rebuildDay(log, [{ ...goalOn(EVERY), legs: [] }], START);
+    expect(next.legs.map((l) => l.legId)).toEqual(["l0"]);
+    expect(next.placedAt).toBe(5);
+  });
+});
+
+describe("streak", () => {
+  it("grows on wins, holds on part and rest days, ends on a miss", () => {
+    expect(currentStreak(run(4, 0, 4, 2, -1, 4), rules, addDays(START, 5))).toBe(2);
+  });
+  it("is not broken by an unfinished today", () => {
+    expect(currentStreak(run(4, 4, 0), rules, addDays(START, 2))).toBe(2);
+  });
+});
+
+describe("form and price", () => {
+  const t = addDays(START, 6);
+  it("opens at the prior and shortens with consistency", () => {
+    expect(priceFor(formRating({}, rules, START, START))).toEqual(OPENING_PRICE);
+    const good = formRating(run(4, 4, 4, 4, 4, 4, 4), rules, t, t);
+    const poor = formRating(run(0, 1, 0, 0, 1, 0, 0), rules, t, t);
+    expect(good).toBeGreaterThan(75);
+    expect(poor).toBeLessThan(25);
+    expect(priceFor(good).rung).toBeGreaterThan(priceFor(poor).rung);
+  });
+  it("never drops because today is unfinished, and every leg helps", () => {
+    const scores = [0, 1, 2, 3, 4].map((n) => formRating(run(4, 4, 2, 4, 1, 4, n), rules, t, t));
+    const before = formRating(run(4, 4, 2, 4, 1, 4), rules, addDays(START, 5), addDays(START, 5));
+    expect(scores[0]).toBeGreaterThanOrEqual(before - 3);
+    expect([...scores].sort((a, b) => a - b)).toEqual(scores);
+    expect(scores[4]).toBeGreaterThan(scores[0]);
+  });
+  it("stays on the ladder at both ends", () => {
+    expect(priceFor(0).implied).toBeGreaterThan(5);
+    expect(priceFor(100).implied).toBeLessThan(95);
+  });
+});
+
+describe("weekly accumulator", () => {
+  it("shrinks its target to fit a plan with rest days", () => {
+    const acca = accaFor({}, [goalOn([1, 3, 5])], { ...rules, weeklyDays: 6 }, START, START, addDays(START, -1));
+    expect(acca).toMatchObject({ need: 3, partialNeed: 2, left: 3 });
+  });
+  it("starts a new block every seven days", () => {
+    const d = addDays(START, 7);
+    expect(accaFor({}, [goalOn(EVERY)], rules, START, d, d)).toMatchObject({ number: 2, start: d });
+  });
+});
+
+describe("payouts", () => {
+  const settleAt = (v: Voucher[], days: Days, date: string) =>
+    settleVouchers(v, rewards, { date, progress: dayProgress(days[date], rules) }, accaFor(days, [goalOn(EVERY)], rules, START, date, date));
+  const ids = (v: Voucher[]) => v.map((x) => x.id);
+
+  it("upgrades an uncollected cash-out, and takes it back when unticked", () => {
+    const half = settleAt([], run(2), START);
+    expect(ids(half)).toEqual([`cashout:${START}`]);
+    const full = settleAt(half, run(4), START);
+    expect(ids(full)).toEqual([`daily:${START}`]);
+    expect(ids(settleAt(full, run(4), START))).toEqual(ids(full));
+    expect(settleAt(full, run(1), START)).toEqual([]);
+  });
+  it("never takes back or repeats a collected reward", () => {
+    const claimed = settleAt([], run(4), START).map((v) => ({ ...v, claimedAt: 1 }));
+    expect(ids(settleAt(claimed, run(2), START))).toEqual([`daily:${START}`]);
+    expect(ids(settleAt(claimed, run(4), START))).toEqual([`daily:${START}`]);
+  });
+  it("pays the week in two steps", () => {
+    let v: Voucher[] = [];
+    const days = run(4, 4, 4, 4, 4);
+    const weekly = Object.keys(days).map((d) => {
+      v = settleAt(v, Object.fromEntries(Object.entries(days).filter(([k]) => k <= d)), d);
+      return v.filter((x) => x.tier.startsWith("weekly")).map((x) => x.tier).join();
+    });
+    expect(weekly).toEqual(["", "", "weeklyPartial", "weeklyPartial", "weekly"]);
+  });
+  it("skips a tier with no reward set", () => {
+    const blank = { ...rewards, cashout: { name: " ", icon: "gift" as const } };
+    expect(settleVouchers([], blank, { date: START, progress: dayProgress(day(START, 2), rules) }, accaFor(run(2), [goalOn(EVERY)], rules, START, START, START))).toEqual([]);
+  });
+});
+
+describe("fillDays", () => {
+  it("backfills an absence without touching saved days", () => {
+    const saved = run(4);
+    const out = fillDays(saved, [goalOn(EVERY)], START, addDays(START, 3));
+    expect(Object.keys(out)).toHaveLength(4);
+    expect(out[START]).toBe(saved[START]);
+  });
+});
+
+describe("mock planner", () => {
+  it.each([
+    ["I want to run a 5k", "Running"], ["Run my own business", "Business"], ["Learn to code in Python", "Coding"],
+    ["Stop smoking weed every night", "Cutting down"], ["Finish my novel", "Writing"], ["Learn Spanish", "Language"],
+    ["lose 5kg", "Fitness"], ["Lose weight", "Fitness"], ["Save for a house deposit", "Money"], ["Call my mum more", "Personal goal"],
+  ])("reads %s as %s", (goal, category) => {
+    expect(buildPlan({ goal, minutesPerDay: 30, daysPerWeek: 5 }).category).toBe(category);
+  });
+  it("keeps every day close to the time budget, with work on every session day", () => {
+    for (const goal of ["run a 5k", "gym", "learn spanish", "quit vaping", "xyz"]) {
+      for (const minutesPerDay of [15, 30, 45, 60, 90]) {
+        for (const daysPerWeek of [3, 4, 5, 6, 7]) {
+          const { legs } = buildPlan({ goal, minutesPerDay, daysPerWeek });
+          const active = new Set(legs.flatMap((l) => l.days));
+          expect(active.size).toBe(daysPerWeek);
+          for (const d of active) {
+            const total = legs.filter((l) => l.days.includes(d)).reduce((n, l) => n + l.minutes, 0);
+            expect(total).toBeLessThanOrEqual(minutesPerDay + 10);
+          }
+        }
+      }
+    }
+  });
+  it("tidies the goal into a title", () => {
+    expect(tidyTitle("  I want to   run a 5k. ")).toBe("Run a 5k");
+    expect(tidyTitle("I'd like to learn piano")).toBe("Learn piano");
+  });
+});
+
+describe("reward check", () => {
+  it("only speaks up when the reward is what they're cutting down", () => {
+    expect(rewardClash("Quit weed", "A joint")).toContain("smoking");
+    expect(rewardClash("Run a 5k", "A joint")).toBeNull();
+    expect(rewardClash("Drink less", "Takeaway")).toBeNull();
+  });
+});
+
+describe("demo", () => {
+  it("shows a believable run in progress on any start day", () => {
+    for (let i = 0; i < 7; i++) {
+      const today = addDays(START, i);
+      const s = demoState(today);
+      expect(currentStreak(s.days!, s.rules!, today)).toBeGreaterThanOrEqual(2);
+      expect(s.vouchers!.some((v) => !v.claimedAt)).toBe(true);
+    }
+  });
+});

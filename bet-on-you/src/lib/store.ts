@@ -1,0 +1,178 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import type { GoalPlan, PlannedLeg } from "./ai/types";
+import { toKey } from "./dates";
+import { demoState } from "./demo";
+import { accaFor, dayProgress, fillDays, rebuildDay, settleVouchers, type Days } from "./engine";
+import type { DateKey, Goal, Rewards, Rules, Settings, Voucher } from "./types";
+
+export const STORAGE_KEY = "bet-on-you";
+
+export interface GameData {
+  goals: Goal[];
+  rewards: Rewards;
+  rules: Rules;
+  days: Days;
+  vouchers: Voucher[];
+  startDate: DateKey | null;
+  settings: Settings;
+  isDemo: boolean;
+  /** The last day the morning line was shown on. */
+  morningSeen: DateKey | null;
+}
+
+interface GameState extends GameData {
+  /** Set once saved data has loaded. Empty until then, so nothing renders too early. */
+  today: DateKey;
+  /** A reward just won, waiting for its moment on screen. */
+  win: Voucher | null;
+
+  sync: () => void;
+  placeGoal: (plan: GoalPlan, raw: string, startsOn: DateKey, rewards: Rewards, rules: Rules) => void;
+  updateLegs: (goalId: string, legs: (PlannedLeg & { id?: string })[]) => void;
+  archiveGoal: (goalId: string) => void;
+  saveRewards: (rewards: Rewards, rules: Rules) => void;
+  placeSlip: () => void;
+  toggleLeg: (date: DateKey, legId: string) => void;
+  collect: (voucherId: string) => void;
+  dismissWin: () => void;
+  seeMorning: () => void;
+  updateSettings: (patch: Partial<Settings>) => void;
+  loadDemo: () => void;
+  reset: () => void;
+}
+
+export const DEFAULT_RULES: Rules = { dailyPct: 100, cashoutPct: 50, weeklyDays: 5, weeklyPartialDays: 3 };
+
+export const emptyGame = (): GameData => ({
+  goals: [],
+  rewards: {
+    daily: { name: "", icon: "gift" },
+    cashout: { name: "", icon: "coffee" },
+    weekly: { name: "", icon: "pizza" },
+    weeklyPartial: { name: "", icon: "tv" },
+  },
+  rules: DEFAULT_RULES,
+  days: {},
+  vouchers: [],
+  startDate: null,
+  settings: { morningTime: "08:00", morningBell: false, coachVoice: false },
+  isDemo: false,
+  morningSeen: null,
+});
+
+const newId = () => Math.random().toString(36).slice(2, 10);
+
+/** Re-reads which rewards a day and its week have earned. */
+function settled(s: GameData, date: DateKey, today: DateKey): Voucher[] {
+  if (!s.startDate || date < s.startDate) return s.vouchers;
+  return settleVouchers(
+    s.vouchers,
+    s.rewards,
+    { date, progress: dayProgress(s.days[date], s.rules) },
+    accaFor(s.days, s.goals, s.rules, s.startDate, date, today),
+  );
+}
+
+/** Applies a goal change to today's slip as well as every day after it. */
+function withGoals(s: GameState, goals: Goal[]): Partial<GameState> {
+  if (!s.startDate || s.startDate > s.today) return { goals };
+  const next = { ...s, goals, days: { ...s.days, [s.today]: rebuildDay(s.days[s.today], goals, s.today) } };
+  return { goals, days: next.days, vouchers: settled(next, s.today, s.today) };
+}
+
+export const useGame = create<GameState>()(
+  persist(
+    (set, get) => ({
+      ...emptyGame(),
+      today: "",
+      win: null,
+
+      sync: () => {
+        const today = toKey(new Date());
+        const { today: before, startDate, days, goals } = get();
+        if (startDate && startDate <= today && !days[today]) {
+          set({ today, days: fillDays(days, goals, startDate, today) });
+        } else if (before !== today) {
+          set({ today });
+        }
+      },
+
+      placeGoal: (plan, raw, startsOn, rewards, rules) => {
+        // Placing your own goal clears the demo out of the way first.
+        const base = get().isDemo ? emptyGame() : get();
+        const { today } = get();
+        const goalId = newId();
+        const goal: Goal = {
+          id: goalId,
+          title: plan.title,
+          raw,
+          category: plan.category,
+          startsOn,
+          legs: plan.legs.map((l) => ({ ...l, id: newId(), goalId })),
+          milestones: plan.milestones,
+          archived: false,
+        };
+        const goals = [...base.goals, goal];
+        const startDate = base.startDate && base.startDate < startsOn ? base.startDate : startsOn;
+        set({ ...base, goals, rewards, rules, startDate, isDemo: false, morningSeen: today });
+        if (startDate <= today) set((s) => ({ days: fillDays(s.days, goals, startDate, today) }));
+        set((s) => withGoals(s, goals));
+      },
+
+      updateLegs: (goalId, legs) =>
+        set((s) =>
+          withGoals(s, s.goals.map((g) =>
+            g.id === goalId ? { ...g, legs: legs.map((l) => ({ ...l, id: l.id ?? newId(), goalId })) } : g,
+          )),
+        ),
+
+      archiveGoal: (goalId) =>
+        set((s) => withGoals(s, s.goals.map((g) => (g.id === goalId ? { ...g, archived: true } : g)))),
+
+      saveRewards: (rewards, rules) =>
+        set((s) => ({ rewards, rules, vouchers: settled({ ...s, rewards, rules }, s.today, s.today) })),
+
+      placeSlip: () =>
+        set((s) => {
+          const log = s.days[s.today];
+          if (!log || log.placedAt) return s;
+          return { days: { ...s.days, [s.today]: { ...log, placedAt: Date.now() } } };
+        }),
+
+      toggleLeg: (date, legId) =>
+        set((s) => {
+          const log = s.days[date];
+          if (!log) return s;
+          const now = Date.now();
+          const legs = log.legs.map((l) => (l.legId === legId ? { ...l, doneAt: l.doneAt ? null : now } : l));
+          const days = { ...s.days, [date]: { ...log, legs, placedAt: log.placedAt ?? now } };
+          const vouchers = settled({ ...s, days }, date, s.today);
+          const won = vouchers.filter((v) => !s.vouchers.some((old) => old.id === v.id));
+          // The week outranks the day when both land on the same tick.
+          const win = won.find((v) => v.tier === "weekly") ?? won[0] ?? null;
+          return { days, vouchers, win };
+        }),
+
+      collect: (voucherId) =>
+        set((s) => ({
+          vouchers: s.vouchers.map((v) => (v.id === voucherId && !v.claimedAt ? { ...v, claimedAt: Date.now() } : v)),
+        })),
+
+      dismissWin: () => set({ win: null }),
+      seeMorning: () => set((s) => ({ morningSeen: s.today })),
+      updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
+      loadDemo: () => set((s) => ({ ...emptyGame(), ...demoState(s.today) })),
+      reset: () => set({ ...emptyGame(), win: null }),
+    }),
+    {
+      name: STORAGE_KEY,
+      version: 1,
+      // Loaded by hand in AppProvider, after the server-rendered page has hydrated.
+      skipHydration: true,
+      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen }): GameData => ({
+        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen,
+      }),
+    },
+  ),
+);

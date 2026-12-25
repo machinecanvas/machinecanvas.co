@@ -1,0 +1,99 @@
+"use client";
+
+import { Activity, CalendarRange, Radio, Settings, Ticket, TicketCheck } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Flame } from "@/components/flame";
+import { useGame } from "@/lib/store";
+import { useGameView } from "@/lib/use-game-view";
+import { cn } from "@/lib/utils";
+import { Landing } from "./landing";
+
+const NAV = [
+  { href: "/", label: "Slip", icon: Ticket },
+  { href: "/week", label: "Week", icon: CalendarRange },
+  { href: "/live", label: "Live", icon: Radio },
+  { href: "/payouts", label: "Payouts", icon: TicketCheck },
+  { href: "/form", label: "Form", icon: Activity },
+];
+
+export function Wordmark() {
+  return (
+    <span className="font-heading text-3xl font-black whitespace-nowrap">
+      Bet On <span className="bg-slip px-1.5 text-slip-ink">You</span>
+    </span>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const isDemo = useGame((s) => s.isDemo);
+  const { today, active, ready, streak, price } = useGameView();
+
+  if (!today) return <div className="grid min-h-dvh place-items-center" role="status" aria-label="Loading"><Wordmark /></div>;
+  if (path === "/setup") return children;
+  if (!active.length && !(path === "/payouts" || path === "/settings")) return <Landing />;
+
+  return (
+    <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r bg-felt p-4 lg:flex">
+        <Link href="/" className="mb-8 px-2"><Wordmark /></Link>
+        <nav aria-label="Main" className="flex flex-1 flex-col gap-1">
+          {NAV.map((n) => <NavLink key={n.href} {...n} active={path === n.href} badge={n.href === "/payouts" ? ready.length : 0} side />)}
+          <div className="mt-auto">
+            <NavLink href="/settings" label="Settings" icon={Settings} active={path === "/settings"} badge={0} side />
+          </div>
+        </nav>
+      </aside>
+
+      <div className="min-w-0">
+        <header className="sticky top-0 z-30 border-b bg-turf">
+          <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 lg:justify-end">
+            <Link href="/" className="mr-auto lg:hidden"><Wordmark /></Link>
+            <Link href="/form" className="flex h-10 items-center gap-1.5 rounded-lg bg-felt px-2.5" aria-label={`${streak} day streak`}>
+              <Flame streak={streak} className="size-5" />
+              <span className="figures text-2xl">{streak}</span>
+            </Link>
+            <Link href="/form" className="flex h-10 items-center rounded-lg bg-felt px-2.5" aria-label={`Your price is ${price.label}`}>
+              <span className="figures text-2xl text-slip">{price.label}</span>
+            </Link>
+            <Link href="/settings" className="grid size-10 place-items-center rounded-lg text-chalk-dim lg:hidden" aria-label="Settings"><Settings className="size-5" /></Link>
+          </div>
+        </header>
+        {isDemo && (
+          <div className="flex flex-wrap items-center justify-center gap-x-3 bg-felt-raised px-4 py-2 text-center text-sm">
+            <span>This is demo data.</span>
+            <Link href="/setup" className="font-bold text-slip underline underline-offset-4">Place your own bet</Link>
+          </div>
+        )}
+        <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 lg:px-8 lg:pb-12">{children}</main>
+      </div>
+
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-felt pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {NAV.map((n) => <NavLink key={n.href} {...n} active={path === n.href} badge={n.href === "/payouts" ? ready.length : 0} />)}
+      </nav>
+    </div>
+  );
+}
+
+function NavLink({ href, label, icon: Icon, active, badge, side }: (typeof NAV)[number] & { active: boolean; badge: number; side?: boolean }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "relative flex items-center font-bold text-chalk-dim transition-colors hover:text-chalk",
+        side ? "h-12 gap-3 rounded-lg px-3" : "h-16 flex-col justify-center gap-1 text-[13px]",
+        active && (side ? "bg-slip text-slip-ink hover:text-slip-ink" : "text-slip hover:text-slip"),
+      )}
+    >
+      <Icon className="size-5" aria-hidden />
+      {label}
+      {badge > 0 && (
+        <span className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-flare px-1 text-[13px] text-slip-ink", side ? "ml-auto" : "absolute top-1.5 left-1/2 ml-2")}>
+          {badge}<span className="sr-only"> ready to collect</span>
+        </span>
+      )}
+    </Link>
+  );
+}

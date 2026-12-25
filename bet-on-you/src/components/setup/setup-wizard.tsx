@@ -1,0 +1,183 @@
+"use client";
+
+import { ArrowLeft } from "lucide-react";
+import { motion } from "motion/react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Choice } from "@/components/choice";
+import { RewardIcon } from "@/components/reward-icon";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import type { GoalPlan } from "@/lib/ai/types";
+import { addDays } from "@/lib/dates";
+import { emptyGame, useGame } from "@/lib/store";
+import type { Rewards, Rules } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { LegEditor, legsAreValid } from "./leg-editor";
+import { RewardEditor, rewardsAreValid } from "./reward-editor";
+
+const EXAMPLES = ["Run a 5k without stopping", "Learn enough Spanish for a holiday", "Launch my side hustle", "Cut down on late-night scrolling"];
+const STEPS = ["Goal", "Legs", "Rewards", "Place it"];
+/** Long enough to read as work being done, short enough not to drag. */
+const COMPILE_MS = 1100;
+const BLANK = emptyGame();
+
+export function SetupWizard() {
+  // Finishing bumps the key, so the next goal starts from a blank slip.
+  const [round, setRound] = useState(0);
+  return <Wizard key={round} onDone={() => setRound((n) => n + 1)} />;
+}
+
+function Wizard({ onDone }: { onDone: () => void }) {
+  const router = useRouter();
+  const saved = useGame();
+  const [step, setStep] = useState(0);
+  const [goal, setGoal] = useState("");
+  const [minutes, setMinutes] = useState(45);
+  const [daysPerWeek, setDaysPerWeek] = useState(5);
+  const [plan, setPlan] = useState<GoalPlan | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Unset until edited here, so changes made in Settings meanwhile still show.
+  const [draftRewards, setRewards] = useState<Rewards | null>(null);
+  const [draftRules, setRules] = useState<Rules | null>(null);
+  const rewards = draftRewards ?? (saved.isDemo ? BLANK.rewards : saved.rewards);
+  const rules = draftRules ?? (saved.isDemo ? BLANK.rules : saved.rules);
+  const [startIn, setStartIn] = useState(0);
+
+  const go = (n: number) => {
+    setStep(n);
+    window.scrollTo({ top: 0 });
+  };
+
+  const compile = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const [res] = await Promise.all([
+        fetch("/api/plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ goal, minutesPerDay: minutes, daysPerWeek }),
+        }),
+        new Promise((r) => setTimeout(r, COMPILE_MS)),
+      ]);
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error);
+      setPlan(body);
+      go(1);
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : "Couldn't build the plan. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const place = () => {
+    if (!plan) return;
+    saved.placeGoal(plan, goal.trim(), addDays(saved.today, startIn), rewards, rules);
+    router.push("/");
+    onDone();
+  };
+
+  const canGo = [goal.trim().length >= 3 && !busy, !!plan && legsAreValid(plan.legs), rewardsAreValid(rewards), true][step];
+  const next = [compile, () => go(2), () => go(3), place][step];
+  const nextLabel = [busy ? "Pricing it up…" : "Build my legs", "Set my rewards", "Check the slip", "Place bet"][step];
+
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-4xl flex-col px-4 sm:px-6">
+      <header className="flex h-16 items-center gap-3">
+        {step === 0 ? (
+          <Link href="/" className={cn(buttonVariants({ variant: "ghost", size: "icon" }))} aria-label="Leave setup"><ArrowLeft /></Link>
+        ) : (
+          <Button variant="ghost" size="icon" onClick={() => go(step - 1)} aria-label="Back"><ArrowLeft /></Button>
+        )}
+        <ol className="flex flex-1 gap-1.5" aria-label="Setup progress">
+          {STEPS.map((s, i) => (
+            <li key={s} aria-current={i === step ? "step" : undefined} className="flex-1">
+              <div className={`h-2 rounded-xs ${i <= step ? "bg-slip" : "bg-felt-raised"}`} />
+              <span className={`text-sm ${i === step ? "font-bold" : "text-chalk-dim"}`}>{s}</span>
+            </li>
+          ))}
+        </ol>
+      </header>
+
+      <main className="flex-1 py-8">
+        {step === 0 && (
+          <>
+            <Label htmlFor="goal" className="block font-heading text-6xl leading-[0.9] font-black sm:text-7xl">What are you backing yourself to do?</Label>
+            <Textarea id="goal" value={goal} maxLength={300} onChange={(e) => setGoal(e.target.value)} placeholder="Say it how you'd say it to a mate" className="mt-6 min-h-28 text-xl" />
+            <div className="mt-3 flex flex-wrap gap-2">
+              {EXAMPLES.map((x) => <Button key={x} variant="secondary" className="font-normal" onClick={() => setGoal(x)}>{x}</Button>)}
+            </div>
+            <div className="mt-8 grid gap-6 sm:grid-cols-2">
+              <div>
+                <p className="mb-2 font-bold">Time you can give a day</p>
+                <Choice label="Minutes a day" value={minutes} onChange={setMinutes} options={[15, 30, 45, 60, 90].map((n) => ({ value: n, label: `${n} min` }))} />
+              </div>
+              <div>
+                <p className="mb-2 font-bold">Days a week</p>
+                <Choice label="Days a week" value={daysPerWeek} onChange={setDaysPerWeek} options={[3, 4, 5, 6, 7].map((n) => ({ value: n, label: String(n) }))} />
+              </div>
+            </div>
+            {error && <p className="mt-6 text-destructive" role="alert">{error}</p>}
+          </>
+        )}
+
+        {step === 1 && plan && (
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+            <h1 className="text-6xl font-black">{plan.title}</h1>
+            <p className="mt-3 text-lg text-chalk-dim">Here are your legs. Change anything that doesn&apos;t fit your life.</p>
+            {plan.note && <p className="mt-4 rounded-lg bg-felt-raised p-4" role="note">{plan.note}</p>}
+            <div className="mt-6"><LegEditor legs={plan.legs} onChange={(legs) => setPlan({ ...plan, legs })} /></div>
+          </motion.div>
+        )}
+
+        {step === 2 && (
+          <>
+            <h1 className="text-6xl font-black">What do you win?</h1>
+            <p className="mt-3 max-w-[60ch] text-lg text-chalk-dim">Pick things you&apos;ll genuinely look forward to. No one&apos;s judging.</p>
+            <div className="mt-6">
+              <RewardEditor goals={[goal, ...saved.goals.filter((g) => !g.archived && !saved.isDemo).map((g) => g.raw)]} rewards={rewards} rules={rules} onRewards={setRewards} onRules={setRules} />
+            </div>
+          </>
+        )}
+
+        {step === 3 && plan && (
+          <div className="mx-auto max-w-lg">
+            <motion.div initial={{ y: 40, rotate: -2 }} animate={{ y: 0, rotate: 0 }} className="slip-paper torn">
+              <div className="px-6 py-4">
+                <h1 className="text-5xl font-black">{plan.title}</h1>
+                <ul className="mt-4">
+                  {plan.legs.map((l, i) => (
+                    <li key={i} className="perforated flex justify-between gap-4 py-3">
+                      <span className="leading-tight font-bold">{l.title}</span>
+                      <span className="shrink-0 text-right leading-tight text-slip-dim">{l.minutes} min<br />{l.days.length} {l.days.length === 1 ? "day" : "days"} a week</span>
+                    </li>
+                  ))}
+                </ul>
+                <dl className="perforated space-y-3 pt-4">
+                  {([["Each day you land", rewards.daily], ["Each week you land", rewards.weekly]] as const).map(([label, r]) => (
+                    <div key={label} className="flex items-center gap-3">
+                      <RewardIcon name={r.icon} className="size-7 shrink-0" />
+                      <div><dt className="text-sm text-slip-dim">{label}</dt><dd className="font-heading text-3xl leading-none font-black wrap-break-word">{r.name}</dd></div>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </motion.div>
+            <p className="mt-6 mb-2 font-bold">Start</p>
+            <Choice label="Start" value={startIn} onChange={setStartIn} options={[{ value: 0, label: "Today" }, { value: 1, label: "Tomorrow" }]} />
+          </div>
+        )}
+      </main>
+
+      <footer className="sticky bottom-0 bg-turf py-4">
+        <Button size="lg" className="w-full" disabled={!canGo} onClick={next}>{nextLabel}</Button>
+        {step === 2 && !canGo && <p className="mt-2 text-center text-chalk-dim">Set a daily and a weekly reward to carry on.</p>}
+      </footer>
+    </div>
+  );
+}

@@ -1,0 +1,87 @@
+/** Local calendar day, `YYYY-MM-DD`. Always local time, never UTC. */
+export type DateKey = string;
+
+export type Effort = 1 | 2 | 3;
+
+/** A recurring task. Each scheduled day it becomes one leg on the slip. */
+export interface Leg {
+  id: string;
+  goalId: string;
+  title: string;
+  minutes: number;
+  effort: Effort;
+  /** Weekdays it runs on, 0 = Sunday. */
+  days: number[];
+  tip: string;
+  /** A two-minute version, offered when someone is stuck. */
+  starter: string;
+}
+
+export interface Goal {
+  id: string;
+  title: string;
+  raw: string;
+  category: string;
+  startsOn: DateKey;
+  legs: Leg[];
+  milestones: string[];
+  archived: boolean;
+}
+
+/** A leg as it stood on one day, so later edits never rewrite history. */
+export interface DayLeg {
+  legId: string;
+  goalId: string;
+  title: string;
+  minutes: number;
+  effort: Effort;
+  tip: string;
+  starter: string;
+  doneAt: number | null;
+}
+
+export interface DayLog {
+  date: DateKey;
+  legs: DayLeg[];
+  placedAt: number | null;
+}
+
+export type Tier = "daily" | "cashout" | "weekly" | "weeklyPartial";
+
+export const REWARD_ICONS = [
+  "leaf", "beer", "wine", "pizza", "game", "tv", "coffee", "cake", "bath", "shop", "music", "gift",
+] as const;
+export type RewardIconName = (typeof REWARD_ICONS)[number];
+
+export interface Reward {
+  name: string;
+  icon: RewardIconName;
+}
+
+/** Daily and weekly are required. The smaller tiers may be left blank. */
+export type Rewards = Record<Tier, Reward>;
+
+export interface Rules {
+  /** Share of the day's legs that lands the day, in percent. */
+  dailyPct: number;
+  /** Share of the day's legs that unlocks the smaller daily reward. */
+  cashoutPct: number;
+  weeklyDays: number;
+  weeklyPartialDays: number;
+}
+
+export interface Voucher {
+  /** `tier:date`, so the same reward can never be issued twice. */
+  id: string;
+  tier: Tier;
+  name: string;
+  icon: RewardIconName;
+  earnedOn: DateKey;
+  claimedAt: number | null;
+}
+
+export interface Settings {
+  morningTime: string;
+  morningBell: boolean;
+  coachVoice: boolean;
+}

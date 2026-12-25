@@ -1,0 +1,110 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { useGame } from "@/lib/store";
+import type { Goal } from "@/lib/types";
+import { useGameView } from "@/lib/use-game-view";
+import { LegEditor, legsAreValid, type DraftLeg } from "./leg-editor";
+import { RewardEditor, rewardsAreValid } from "./reward-editor";
+
+export function SettingsPanel() {
+  const router = useRouter();
+  const { settings, rewards: savedRewards, rules: savedRules, saveRewards, archiveGoal, updateSettings, reset } = useGame();
+  const { active } = useGameView();
+  const [editing, setEditing] = useState<Goal | null>(null);
+  const [confirm, setConfirm] = useState<{ title: string; body: string; action: string; run: () => void } | null>(null);
+  const [bellNote, setBellNote] = useState<string | null>(null);
+
+  const setBell = async (on: boolean) => {
+    setBellNote(null);
+    if (on) {
+      const ok = typeof Notification !== "undefined" && (await Notification.requestPermission()) === "granted";
+      if (!ok) return setBellNote("Your browser is blocking notifications for this site. Allow them, then try again.");
+    }
+    updateSettings({ morningBell: on });
+  };
+
+  return (
+    <div className="grid gap-10">
+      <section>
+        <h2 className="text-3xl">Your goals</h2>
+        <ul className="mt-3 grid gap-3">
+          {active.map((g) => (
+            <li key={g.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-felt p-4">
+              <span className="min-w-40 flex-1 text-lg leading-tight font-bold">{g.title}<span className="block font-normal text-chalk-dim">{g.legs.length} {g.legs.length === 1 ? "leg" : "legs"}</span></span>
+              <Button variant="outline" onClick={() => setEditing(g)}>Edit legs</Button>
+              <Button variant="ghost" onClick={() => setConfirm({ title: `Settle "${g.title}"?`, body: "Its legs stop appearing. Your history and payouts stay.", action: "Settle goal", run: () => archiveGoal(g.id) })}>Settle</Button>
+            </li>
+          ))}
+        </ul>
+        <Link href="/setup" className={buttonVariants({ className: "mt-3" })}>Add a goal</Link>
+      </section>
+
+      <Rewards key={JSON.stringify([savedRewards, savedRules])} goals={active.map((g) => g.raw)} initial={{ rewards: savedRewards, rules: savedRules }} onSave={saveRewards} />
+
+      <section>
+        <h2 className="text-3xl">Morning bell</h2>
+        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-felt p-4">
+          <Label htmlFor="bell" className="flex min-h-11 items-center gap-3 text-base font-bold"><Switch id="bell" checked={settings.morningBell} onCheckedChange={setBell} /> Tell me when today&apos;s bet is live</Label>
+          <Label htmlFor="bell-time" className="flex items-center gap-3 text-base">At <Input id="bell-time" type="time" value={settings.morningTime} onChange={(e) => e.target.value && updateSettings({ morningTime: e.target.value })} className="w-32" /></Label>
+          <p className="basis-full text-sm text-chalk-dim">For now this rings only while Bet On You is open in a tab.</p>
+          {bellNote && <p className="basis-full text-destructive" role="alert">{bellNote}</p>}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-3xl">Your data</h2>
+        <p className="mt-2 text-chalk-dim">Everything is saved in this browser only.</p>
+        <Button variant="destructive" className="mt-3" onClick={() => setConfirm({ title: "Clear everything?", body: "This deletes your goals, history, streak and payouts from this browser. It can't be undone.", action: "Clear everything", run: () => { reset(); router.push("/"); } })}>Clear everything</Button>
+      </section>
+
+      <Dialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
+        <DialogContent className="p-6">
+          <DialogTitle className="pr-10">{confirm?.title}</DialogTitle>
+          <DialogDescription className="text-base">{confirm?.body}</DialogDescription>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => { confirm?.run(); setConfirm(null); }}>{confirm?.action}</Button>
+            <Button variant="outline" onClick={() => setConfirm(null)}>Cancel</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {editing && <EditLegs goal={editing} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}
+
+function EditLegs({ goal, onClose }: { goal: Goal; onClose: () => void }) {
+  const updateLegs = useGame((s) => s.updateLegs);
+  const [legs, setLegs] = useState<DraftLeg[]>(goal.legs);
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto bg-turf p-5 sm:max-w-2xl">
+        <DialogTitle className="pr-10">{goal.title}</DialogTitle>
+        <DialogDescription className="text-base">Changes apply from today. Past days stay as they were.</DialogDescription>
+        <LegEditor legs={legs} onChange={setLegs} />
+        <Button size="lg" disabled={!legsAreValid(legs)} onClick={() => { updateLegs(goal.id, legs); onClose(); }}>Save legs</Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Rewards({ goals, initial, onSave }: { goals: string[]; initial: Pick<ReturnType<typeof useGame.getState>, "rewards" | "rules">; onSave: ReturnType<typeof useGame.getState>["saveRewards"] }) {
+  const [rewards, setRewards] = useState(initial.rewards);
+  const [rules, setRules] = useState(initial.rules);
+  const changed = JSON.stringify([rewards, rules]) !== JSON.stringify([initial.rewards, initial.rules]);
+  return (
+    <section>
+      <h2 className="mb-3 text-3xl">Rewards and rules</h2>
+      <RewardEditor goals={goals} rewards={rewards} rules={rules} onRewards={setRewards} onRules={setRules} />
+      <Button className="mt-3" disabled={!changed || !rewardsAreValid(rewards)} onClick={() => onSave(rewards, rules)}>Save rewards</Button>
+    </section>
+  );
+}

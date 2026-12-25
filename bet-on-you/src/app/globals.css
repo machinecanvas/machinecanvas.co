@@ -1,0 +1,184 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/sofia-sans/index.css";
+@import "@fontsource-variable/sofia-sans-extra-condensed/index.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * One look, always dark: floodlit turf, with the yellow carbon-copy slip as the
+ * brightest thing on every screen. Slip ink, pen and stamp are only used on paper.
+ */
+:root {
+  color-scheme: dark;
+
+  --turf: #0a1613;
+  --felt: #11231e;
+  --felt-raised: #1a3029;
+  --rail: #29463c;
+  --chalk: #f3f7f2;
+  --chalk-dim: #a3bbb0;
+  --slip: #ffdf4d;
+  --slip-shade: #f0c92c;
+  --slip-ink: #17201c;
+  --slip-dim: #5c4f12;
+  --pen: #1b39c9;
+  --stamp: #b3201a;
+  --flare: #ff6b35;
+  --win: #4fe0a0;
+
+  --background: var(--turf);
+  --foreground: var(--chalk);
+  --card: var(--felt);
+  --card-foreground: var(--chalk);
+  --popover: var(--felt);
+  --popover-foreground: var(--chalk);
+  --primary: var(--slip);
+  --primary-foreground: var(--slip-ink);
+  --secondary: var(--felt-raised);
+  --secondary-foreground: var(--chalk);
+  --muted: var(--felt-raised);
+  --muted-foreground: var(--chalk-dim);
+  --accent: var(--felt-raised);
+  --accent-foreground: var(--chalk);
+  --destructive: #ff8a7a;
+  --border: var(--rail);
+  --input: #4a6d60;
+  --ring: var(--slip);
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --font-sans: "Sofia Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Sofia Sans Extra Condensed Variable", "Arial Narrow", Impact, sans-serif;
+
+  --color-turf: var(--turf);
+  --color-felt: var(--felt);
+  --color-felt-raised: var(--felt-raised);
+  --color-rail: var(--rail);
+  --color-chalk: var(--chalk);
+  --color-chalk-dim: var(--chalk-dim);
+  --color-slip: var(--slip);
+  --color-slip-shade: var(--slip-shade);
+  --color-slip-ink: var(--slip-ink);
+  --color-slip-dim: var(--slip-dim);
+  --color-pen: var(--pen);
+  --color-stamp: var(--stamp);
+  --color-flare: var(--flare);
+  --color-win: var(--win);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  h1, h2, h3 {
+    @apply font-heading font-extrabold text-balance;
+    line-height: 0.95;
+  }
+  button:not(:disabled), [role="button"], [role="checkbox"], [role="radio"] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Numbers that change in place: prices, counts, timers. */
+@utility figures {
+  font-family: var(--font-heading);
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+}
+
+/* Torn top and bottom edges, cut out with a mask. */
+@utility torn {
+  --tooth: 7px;
+  padding-block: calc(var(--tooth) * 2);
+  mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--tooth) * 2) 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) 51% repeat-x;
+}
+
+@utility slip-paper {
+  background: var(--slip);
+  color: var(--slip-ink);
+  :focus-visible {
+    outline-color: var(--pen);
+  }
+}
+
+@utility perforated {
+  border-top: 2px dashed color-mix(in srgb, var(--slip-ink) 35%, transparent);
+}
+
+.flame-tongue {
+  transform-origin: 50% 100%;
+  animation: flicker 1.1s ease-in-out infinite alternate;
+}
+.flame-core {
+  transform-origin: 50% 100%;
+  animation: flicker 0.7s ease-in-out infinite alternate-reverse;
+}
+@keyframes flicker {
+  from { transform: scale(1, 0.94) skewX(-2deg); }
+  to { transform: scale(0.95, 1.05) skewX(3deg); }
+}
+
+/* The near miss: one leg left, and the row knows it. */
+.one-away {
+  animation: one-away 1.4s ease-in-out infinite;
+}
+@keyframes one-away {
+  50% { background-color: color-mix(in srgb, var(--flare) 45%, var(--slip)); }
+}
+
+.live-dot {
+  animation: live-dot 1.2s ease-in-out infinite;
+}
+@keyframes live-dot {
+  50% { opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
