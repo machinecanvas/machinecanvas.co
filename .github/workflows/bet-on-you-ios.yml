@@ -33,6 +33,11 @@ jobs:
       - run: npm ci
       - name: Bundle the screens
         run: npm run build:app
+      - name: Start a simulated iPhone
+        run: |
+          PHONE=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))] | last | .udid')
+          echo "PHONE=$PHONE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$PHONE"
       - name: Build with Xcode
         run: |
           xcodebuild -version
@@ -45,18 +50,8 @@ jobs:
         run: |
           APP="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/App.app"
           test -f "$APP/PrivacyInfo.xcprivacy"
-          test -f "$APP/public/index.html"
-          PHONE=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))] | last | .udid')
-          xcrun simctl bootstatus "$PHONE" -b
-          xcrun simctl install "$PHONE" "$APP"
-          mkdir -p "$RUNNER_TEMP/look"
-          xcrun simctl launch --console-pty "$PHONE" com.machinecanvas.betonyou > "$RUNNER_TEMP/look/app.log" 2>&1 &
-          sleep 25
-          xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/look/opening.png"
-          # Fails if the app has crashed or closed itself.
-          xcrun simctl spawn "$PHONE" launchctl list | grep com.machinecanvas.betonyou
-          cat "$RUNNER_TEMP/look/app.log"
-      - uses: actions/upload-artifact@v4
+          scripts/open-on-simulator.sh "$APP" "$PHONE" "$RUNNER_TEMP/look"
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: iphone-look
