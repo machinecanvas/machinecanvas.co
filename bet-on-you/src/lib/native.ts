@@ -1,9 +1,10 @@
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { Haptics, ImpactStyle, NotificationType } from "@capacitor/haptics";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { Preferences } from "@capacitor/preferences";
 import type { StateStorage } from "zustand/middleware";
 import type { Alert } from "./alerts";
+import type { WidgetDay } from "./widget";
 
 /** True inside the iPhone app, false in a browser. */
 export const isApp = () => Capacitor.isNativePlatform();
@@ -46,3 +47,7 @@ export async function setAlerts(alerts: Alert[]) {
     });
   }
 }
+
+/** Our own plugin, in `ios/App/App/WidgetPlugin.swift`. */
+const Widget = registerPlugin<{ setDays(o: { json: string }): Promise<void> }>("Widget");
+export const setWidget = (days: WidgetDay[]) => Widget.setDays({ json: JSON.stringify(days) });

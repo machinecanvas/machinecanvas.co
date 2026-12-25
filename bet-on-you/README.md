@@ -56,6 +56,7 @@ In Xcode, choose your team under Signing & Capabilities, pick a phone, and press
 - **AI:** set `NEXT_PUBLIC_API_URL` to the server's address when running `build:app`. Without it the app uses the built-in steps and never mentions Claude. The API key belongs on that server, never in the app.
 - **Permission:** nothing goes to Claude until the person says yes, and they can change it in Settings.
 - **On the phone:** `src/lib/native.ts` covers saving, vibration and notifications. `src/lib/alerts.ts` decides which notifications are waiting: two weeks of mornings, and the ice.
+- **Widget:** `ios/App/BetWidget`. `src/lib/widget.ts` works out two weeks of days and the app leaves them in an App Group folder, `group.com.machinecanvas.betonyou`, so the widget changes at midnight by itself. Xcode registers the group when you choose your team for both targets.
 - **App ID:** `com.machinecanvas.betonyou`, in `capacitor.config.ts` and the Xcode project. It can't change once the app is uploaded to App Store Connect.
 - **Before submitting:** a privacy policy page, screenshots, the age-rating questions, and an update to `PrivacyInfo.xcprivacy` if what's collected changes.
 

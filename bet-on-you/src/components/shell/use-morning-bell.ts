@@ -8,7 +8,7 @@ const BELL_KEY = "bet-on-you:bell";
 
 /**
  * On the website, rings once a day while the tab is open. The iPhone app hands its
- * alerts to the phone instead, in `useAppAlerts`.
+ * alerts to the phone instead, in `usePhoneSync`.
  */
 export function useMorningBell() {
   const on = useGame((s) => s.settings.morningBell);

@@ -4,10 +4,11 @@ import { rewardClash } from "./ai/reward-check";
 import { addDays, diffDays, weekday } from "./dates";
 import { demoState } from "./demo";
 import {
-  accaFor, currentStreak, dayProgress, dayStatus, fillDays, formRating, OPENING_PRICE, priceFor, rebuildDay, settleVouchers, type Days,
+  accaFor, currentStreak, dayProgress, dayStatus, fillDays, formRating, OPENING_PRICE, priceFor, rebuildDay, scheduledLegs, settleVouchers, type Days,
 } from "./engine";
 import { advance, freezeProgress, FREEZE_MS, type Ritual } from "./ritual";
 import { plannedAlerts } from "./alerts";
+import { widgetDays } from "./widget";
 import { emptyGame } from "./store";
 import { cheer, greeting } from "./cheer";
 import type { DayLog, Goal, Rewards, Rules, Voucher } from "./types";
@@ -248,5 +249,29 @@ describe("phone alerts", () => {
     expect(plannedAlerts(quiet, today, at(11))).toMatchObject([{ id: 1, at: at(14) }]);
     expect(plannedAlerts(quiet, today, at(15))).toEqual([]);
     expect(plannedAlerts({ ...quiet, rituals: [{ ...ritual, stage: "cube" as const }] }, today, at(11))).toEqual([]);
+  });
+});
+
+describe("home screen widget", () => {
+  const today = "2026-03-02"; // a Monday
+  const goal = (id: string, over = {}) => ({
+    id, title: id, raw: "x", statement: `I am ${id}`, category: "c", startsOn: today, milestones: [], archived: false,
+    legs: [{ id: `${id}-l`, goalId: id, title: "Private step", minutes: 5, effort: 1 as const, days: [1, 3], tip: "", starter: "" }], ...over,
+  });
+  it("covers two weeks, with today's progress and rest days", () => {
+    const goals = [goal("a")];
+    const legs = scheduledLegs(goals, today).map((l) => ({ ...l, doneAt: 1 }));
+    const w = widgetDays({ goals, days: { [today]: { date: today, legs, placedAt: null } }, isDemo: false }, today);
+    expect(w).toHaveLength(14);
+    expect(w[0]).toEqual({ date: today, line: "I am a", total: 1, done: 1 });
+    expect(w[1].total).toBe(0);
+    expect(w[2]).toMatchObject({ total: 1, done: 0 });
+    expect(JSON.stringify(w)).not.toContain("Private");
+  });
+  it("takes turns between goals, and leaves out archived ones and the demo", () => {
+    const goals = [goal("a"), goal("b"), goal("c", { archived: true })];
+    expect([...new Set(widgetDays({ goals, days: {}, isDemo: false }, today).map((d) => d.line))].sort()).toEqual(["I am a", "I am b"]);
+    expect(widgetDays({ goals, days: {}, isDemo: true }, today)).toEqual([]);
+    expect(widgetDays({ goals: [], days: {}, isDemo: false }, today)).toEqual([]);
   });
 });

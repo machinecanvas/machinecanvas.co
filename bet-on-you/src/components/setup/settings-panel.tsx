@@ -65,6 +65,13 @@ export function SettingsPanel() {
         </div>
       </section>
 
+      {isApp() && (
+        <section>
+          <h2 className="text-3xl">Home screen widget</h2>
+          <p className="mt-2 text-chalk-dim">Keep your &quot;I am&quot; line where you&apos;ll see it. Press and hold your home screen, tap Edit, then Add Widget, and search for Bet On You. Anyone who sees your home screen can read it.</p>
+        </section>
+      )}
+
       <section>
         <h2 className="text-3xl">Your data</h2>
         <p className="mt-2 text-chalk-dim">Everything is saved on this device only.{aiAvailable() && " If you allow it, Claude also gets the goal or task it needs to help you."}</p>
