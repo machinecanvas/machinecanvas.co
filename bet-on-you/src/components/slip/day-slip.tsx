@@ -77,12 +77,12 @@ export function DaySlip() {
           </dl>
           <div className="mt-4">
             {landed ? (
-              <Link href="/payouts" className="flex h-14 items-center justify-center rounded-lg bg-slip-ink font-heading text-2xl font-extrabold text-slip">
+              <Link href="/payouts" className="flex h-14 items-center justify-center rounded-lg bg-felt font-heading text-2xl font-extrabold text-slip-ink hover:bg-turf">
                 Go to payouts
               </Link>
             ) : log.placedAt ? (
-              <Link href="/live" className="flex h-14 items-center justify-center gap-3 rounded-lg bg-slip-ink font-heading text-2xl font-extrabold text-slip">
-                <span className="live-dot size-3 rounded-full bg-slip" /> Go live on the next leg
+              <Link href="/live" className="flex h-14 items-center justify-center gap-3 rounded-lg bg-felt font-heading text-2xl font-extrabold text-slip-ink hover:bg-turf">
+                <span className="live-dot size-3 rounded-full bg-pen" /> Go live on the next leg
               </Link>
             ) : (
               <Button variant="paper" size="lg" onClick={placeSlip} className="w-full">Place today&apos;s bet</Button>
@@ -99,7 +99,7 @@ export function DaySlip() {
       </p>
 
       {p.oneAway && (
-        <motion.div initial={{ y: -12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mt-3 flex items-center gap-3 rounded-lg bg-steel px-4 py-3 text-turf">
+        <motion.div initial={{ y: -12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mt-3 flex items-center gap-3 rounded-lg bg-steel px-4 py-3 text-slip-ink">
           <RewardIcon name={rewards.daily.icon} className="size-7 shrink-0" />
           <p className="font-heading text-2xl leading-none font-extrabold">One leg from: {rewards.daily.name}</p>
         </motion.div>

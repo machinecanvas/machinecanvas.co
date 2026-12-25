@@ -13,7 +13,7 @@ const CELL: Record<DayStatus, { label: string; className: string }> = {
   part: { label: "part-landed", className: "bg-[linear-gradient(to_top,var(--slip)_50%,var(--felt-raised)_50%)]" },
   miss: { label: "missed", className: "bg-felt-raised text-chalk-dim" },
   rest: { label: "rest day", className: "border border-dashed border-input text-chalk-dim" },
-  open: { label: "today, in play", className: "border-2 border-steel" },
+  open: { label: "today, in play", className: "border-2 border-pen" },
   upcoming: { label: "to come", className: "border border-input" },
 };
 

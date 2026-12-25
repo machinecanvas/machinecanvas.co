@@ -12,7 +12,7 @@ const MARK: Partial<Record<DayStatus, [letter: string, word: string, className: 
   part: ["P", "Part-landed", "bg-felt-raised text-hot"],
   miss: ["–", "Missed", "bg-felt-raised text-chalk-dim"],
   rest: ["R", "Rest day", "border border-dashed border-input text-chalk-dim"],
-  open: ["", "In play", "border-2 border-steel"],
+  open: ["", "In play", "border-2 border-pen"],
 };
 
 const verdict = (form: number) =>

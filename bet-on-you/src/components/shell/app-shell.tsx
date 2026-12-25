@@ -90,7 +90,7 @@ function NavLink({ href, label, icon: Icon, active, badge, side }: (typeof NAV)[
       <Icon className="size-5" aria-hidden />
       {label}
       {badge > 0 && (
-        <span className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-steel px-1 text-[13px] text-turf", side ? "ml-auto" : "absolute top-1.5 left-1/2 ml-2")}>
+        <span className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-steel px-1 text-[13px] text-slip-ink", side ? "ml-auto" : "absolute top-1.5 left-1/2 ml-2")}>
           {badge}<span className="sr-only"> ready to collect</span>
         </span>
       )}

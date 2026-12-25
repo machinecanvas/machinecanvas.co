@@ -19,7 +19,7 @@ export function PriceBoard() {
           {move === 0 ? (
             <span className="text-chalk-dim">Steady since yesterday</span>
           ) : move > 0 ? (
-            <span className="text-steel"><TrendingUp className="mr-1 inline size-5" aria-hidden />Shortening<span className="block text-chalk-dim">from {yesterdayPrice.label}</span></span>
+            <span className="text-hot"><TrendingUp className="mr-1 inline size-5" aria-hidden />Shortening<span className="block text-chalk-dim">from {yesterdayPrice.label}</span></span>
           ) : (
             <span className="text-chalk"><TrendingDown className="mr-1 inline size-5" aria-hidden />Drifting<span className="block text-chalk-dim">from {yesterdayPrice.label}</span></span>
           )}

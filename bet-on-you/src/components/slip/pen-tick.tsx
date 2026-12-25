@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 /** The box on the slip, ticked by hand. */
 export function PenTick({ done }: { done: boolean }) {
   return (
-    <span className="relative size-8 shrink-0 rounded-sm border-2 border-slip-ink" aria-hidden>
+    <span className="relative size-8 shrink-0 rounded-sm border-2 border-slip-ink bg-felt" aria-hidden>
       <svg viewBox="0 0 40 40" className="absolute -inset-1.5 overflow-visible">
         <motion.path
           d="M9 21c3 3 5 7 7 11 4-11 11-21 21-29"

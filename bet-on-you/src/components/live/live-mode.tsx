@@ -157,11 +157,11 @@ export function LiveMode() {
     <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
       <section className="rounded-xl bg-felt p-5 sm:p-7" aria-label="Session">
         <div className="flex items-center gap-2 font-bold">
-          <span className={cn("size-3 rounded-full", running ? "live-dot bg-hot" : "bg-rail")} />
+          <span className={cn("size-3 rounded-full", running ? "live-dot bg-pen" : "bg-rail")} />
           {running ? "Live" : session ? "Paused" : "Ready"}
         </div>
         <h2 className="mt-3 text-4xl sm:text-5xl">{leg.title}</h2>
-        <p className={cn("figures mt-5 text-[clamp(7rem,28vw,13rem)]", session && left <= 0 ? "text-steel" : "text-hot")} role="timer">
+        <p className={cn("figures mt-5 text-[clamp(7rem,28vw,13rem)]", session && left <= 0 ? "text-hot" : "text-hot")} role="timer">
           {clock(session ? left : leg.minutes * 60_000)}
         </p>
         <div className="mt-4 h-3 overflow-hidden rounded-xs bg-felt-raised">
@@ -231,7 +231,7 @@ function PaperButton({ onClick, children }: { onClick: () => void; children: Rea
 function Toggle({ on, onClick, label, icons: [On, Off] }: { on: boolean; onClick: () => void; label: string; icons: [typeof Mic, typeof Mic] }) {
   const Icon = on ? On : Off;
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={cn("grid h-18 place-items-center content-center gap-1 rounded-lg font-bold transition-colors", on ? "bg-steel text-turf" : "bg-felt-raised")}>
+    <button type="button" aria-pressed={on} onClick={onClick} className={cn("grid h-18 place-items-center content-center gap-1 rounded-lg font-bold transition-colors", on ? "bg-steel text-slip-ink" : "bg-felt-raised")}>
       <Icon className="size-5" aria-hidden />{label}
     </button>
   );

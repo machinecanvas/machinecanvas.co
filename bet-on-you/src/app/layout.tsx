@@ -9,13 +9,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#22070a",
-  colorScheme: "dark",
+  themeColor: "#e4fbee",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-GB" className="dark antialiased">
+    <html lang="en-GB" className="antialiased">
       <body className="min-h-dvh">
         <AppProvider>
           <AppShell>{children}</AppShell>

@@ -7,26 +7,28 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * One look, always dark: a magnet. One solid red, bare steel white, and burgundy
- * behind them. Flat colour only, with no gradients and no second hue.
+ * One look, always bright: winning green on white and pale mint, sky blue for the
+ * big moments, a warm flame for streaks. Flat colour only, no gradients. The
+ * darkest thing on screen is the evergreen ink.
  */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  --turf: #22070a;
-  --felt: #340d11;
-  --felt-raised: #4a161b;
-  --rail: #66242a;
-  --chalk: #fbf6f3;
-  --chalk-dim: #dbb0ac;
-  --slip: #d41a15;
-  --slip-shade: #bb1510;
-  --slip-ink: #ffffff;
-  --slip-dim: #ffeeeb;
-  --pen: #ffffff;
-  --stamp: #ffffff;
-  --hot: #ff7a6b;
-  --steel: #f1eeec;
+  --turf: #e4fbee;
+  --felt: #ffffff;
+  --felt-raised: #d2f6e1;
+  --rail: #b4e8cb;
+  --chalk: #05402d;
+  --chalk-dim: #38695a;
+  --slip: #2fe38c;
+  --slip-shade: #1fd27c;
+  --slip-ink: #05402d;
+  --slip-dim: #0a5239;
+  --pen: #007a4a;
+  --hot: #00744a;
+  --steel: #a5e3ff;
+  --flame: #ff7d1f;
+  --flame-core: #ffd9a3;
 
   --background: var(--turf);
   --foreground: var(--chalk);
@@ -42,9 +44,9 @@
   --muted-foreground: var(--chalk-dim);
   --accent: var(--felt-raised);
   --accent-foreground: var(--chalk);
-  --destructive: #ff8a7a;
+  --destructive: #96376a;
   --border: var(--rail);
-  --input: #a85a5c;
+  --input: #58937a;
   --ring: var(--hot);
   --radius: 0.75rem;
 }
@@ -64,7 +66,6 @@
   --color-slip-ink: var(--slip-ink);
   --color-slip-dim: var(--slip-dim);
   --color-pen: var(--pen);
-  --color-stamp: var(--stamp);
   --color-hot: var(--hot);
   --color-steel: var(--steel);
 
@@ -165,7 +166,7 @@
   animation: one-away 1.4s ease-in-out infinite;
 }
 @keyframes one-away {
-  50% { background-color: #22070a80; }
+  50% { background-color: #a5e3ff; }
 }
 
 /* Force flowing from you to the reward. */
