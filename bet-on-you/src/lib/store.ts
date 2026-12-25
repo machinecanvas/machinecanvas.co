@@ -1,9 +1,11 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { buildPlan } from "./ai/mock-planner";
 import type { GoalPlan, PlannedLeg } from "./ai/types";
 import { toKey } from "./dates";
 import { demoState } from "./demo";
 import { accaFor, dayProgress, fillDays, rebuildDay, settleVouchers, type Days } from "./engine";
+import { activeRitual, advance, type Ritual } from "./ritual";
 import type { DateKey, Goal, Rewards, Rules, Settings, Voucher } from "./types";
 
 export const STORAGE_KEY = "bet-on-you";
@@ -19,6 +21,9 @@ export interface GameData {
   isDemo: boolean;
   /** The last day the morning line was shown on. */
   morningSeen: DateKey | null;
+  /** The last day the opening moment was shown on. */
+  openedOn: DateKey | null;
+  rituals: Ritual[];
 }
 
 interface GameState extends GameData {
@@ -28,7 +33,8 @@ interface GameState extends GameData {
   win: Voucher | null;
 
   sync: () => void;
-  placeGoal: (plan: GoalPlan, raw: string, startsOn: DateKey, rewards: Rewards, rules: Rules) => void;
+  placeGoal: (name: string, plan: GoalPlan, raw: string, startsOn: DateKey, rewards: Rewards, rules: Rules) => void;
+  updateStatement: (goalId: string, statement: string) => void;
   updateLegs: (goalId: string, legs: (PlannedLeg & { id?: string })[]) => void;
   archiveGoal: (goalId: string) => void;
   saveRewards: (rewards: Rewards, rules: Rules) => void;
@@ -37,6 +43,10 @@ interface GameState extends GameData {
   collect: (voucherId: string) => void;
   dismissWin: () => void;
   seeMorning: () => void;
+  open: () => void;
+  startRitual: (intention: string) => void;
+  advanceRitual: () => void;
+  dropRitual: () => void;
   updateSettings: (patch: Partial<Settings>) => void;
   loadDemo: () => void;
   reset: () => void;
@@ -56,9 +66,11 @@ export const emptyGame = (): GameData => ({
   days: {},
   vouchers: [],
   startDate: null,
-  settings: { morningTime: "08:00", morningBell: false, coachVoice: false },
+  settings: { name: "", morningTime: "08:00", morningBell: false, coachVoice: false },
   isDemo: false,
   morningSeen: null,
+  openedOn: null,
+  rituals: [],
 });
 
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -98,7 +110,7 @@ export const useGame = create<GameState>()(
         }
       },
 
-      placeGoal: (plan, raw, startsOn, rewards, rules) => {
+      placeGoal: (name, plan, raw, startsOn, rewards, rules) => {
         // Placing your own goal clears the demo out of the way first.
         const base = get().isDemo ? emptyGame() : get();
         const { today } = get();
@@ -107,6 +119,7 @@ export const useGame = create<GameState>()(
           id: goalId,
           title: plan.title,
           raw,
+          statement: plan.statement,
           category: plan.category,
           startsOn,
           legs: plan.legs.map((l) => ({ ...l, id: newId(), goalId })),
@@ -115,10 +128,12 @@ export const useGame = create<GameState>()(
         };
         const goals = [...base.goals, goal];
         const startDate = base.startDate && base.startDate < startsOn ? base.startDate : startsOn;
-        set({ ...base, goals, rewards, rules, startDate, isDemo: false, morningSeen: today });
+        set({ ...base, settings: { ...base.settings, name }, goals, rewards, rules, startDate, isDemo: false, morningSeen: today, openedOn: today });
         if (startDate <= today) set((s) => ({ days: fillDays(s.days, goals, startDate, today) }));
         set((s) => withGoals(s, goals));
       },
+
+      updateStatement: (goalId, statement) => set((s) => ({ goals: s.goals.map((g) => (g.id === goalId ? { ...g, statement } : g)) })),
 
       updateLegs: (goalId, legs) =>
         set((s) =>
@@ -160,6 +175,21 @@ export const useGame = create<GameState>()(
         })),
 
       dismissWin: () => set({ win: null }),
+      open: () => set((s) => ({ openedOn: s.today })),
+
+      startRitual: (intention) =>
+        set((s) =>
+          activeRitual(s.rituals) ? s : {
+            rituals: [{ id: newId(), intention, stage: "steam", startedAt: Date.now(), frozenAt: null, doneAt: null }, ...s.rituals],
+          },
+        ),
+      advanceRitual: () =>
+        set((s) => {
+          const id = activeRitual(s.rituals)?.id;
+          return { rituals: s.rituals.map((r) => (r.id === id ? advance(r, Date.now()) : r)) };
+        }),
+      dropRitual: () => set((s) => ({ rituals: s.rituals.filter((r) => r.stage === "done") })),
+
       seeMorning: () => set((s) => ({ morningSeen: s.today })),
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
       loadDemo: () => set((s) => ({ ...emptyGame(), ...demoState(s.today) })),
@@ -167,11 +197,22 @@ export const useGame = create<GameState>()(
     }),
     {
       name: STORAGE_KEY,
-      version: 1,
+      version: 2,
+      // Version 1 had no name, statements or rituals.
+      migrate: (saved) => {
+        const s = saved as GameData;
+        const blank = emptyGame();
+        return {
+          ...blank,
+          ...s,
+          settings: { ...blank.settings, ...s.settings },
+          goals: s.goals.map((g) => ({ ...g, statement: g.statement ?? buildPlan({ goal: g.raw, minutesPerDay: 30, daysPerWeek: 5 }).statement })),
+        };
+      },
       // Loaded by hand in AppProvider, after the server-rendered page has hydrated.
       skipHydration: true,
-      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen }): GameData => ({
-        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen,
+      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals }): GameData => ({
+        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals,
       }),
     },
   ),

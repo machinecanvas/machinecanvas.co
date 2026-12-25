@@ -34,12 +34,18 @@ export function SettingsPanel() {
   return (
     <div className="grid gap-10">
       <section>
+        <h2 className="text-3xl">You</h2>
+        <Label htmlFor="name" className="mt-3 mb-2 block text-base font-bold">First name</Label>
+        <Input id="name" value={settings.name} maxLength={24} autoComplete="given-name" onChange={(e) => updateSettings({ name: e.target.value })} className="max-w-sm bg-felt" />
+      </section>
+
+      <section>
         <h2 className="text-3xl">Your goals</h2>
         <ul className="mt-3 grid gap-3">
           {active.map((g) => (
             <li key={g.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-felt p-4">
-              <span className="min-w-40 flex-1 text-lg leading-tight font-bold">{g.title}<span className="block font-normal text-chalk-dim">{g.legs.length} {g.legs.length === 1 ? "leg" : "legs"}</span></span>
-              <Button variant="outline" onClick={() => setEditing(g)}>Edit legs</Button>
+              <span className="min-w-40 flex-1 text-lg leading-tight font-bold">{g.statement}<span className="block font-normal text-chalk-dim">{g.title}, {g.legs.length} {g.legs.length === 1 ? "leg" : "legs"}</span></span>
+              <Button variant="outline" onClick={() => setEditing(g)}>Edit goal</Button>
               <Button variant="ghost" onClick={() => setConfirm({ title: `Settle "${g.title}"?`, body: "Its legs stop appearing. Your history and payouts stay.", action: "Settle goal", run: () => archiveGoal(g.id) })}>Settle</Button>
             </li>
           ))}
@@ -83,14 +89,20 @@ export function SettingsPanel() {
 
 function EditLegs({ goal, onClose }: { goal: Goal; onClose: () => void }) {
   const updateLegs = useGame((s) => s.updateLegs);
+  const updateStatement = useGame((s) => s.updateStatement);
+  const [statement, setStatement] = useState(goal.statement);
   const [legs, setLegs] = useState<DraftLeg[]>(goal.legs);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto bg-turf p-5 sm:max-w-2xl">
         <DialogTitle className="pr-10">{goal.title}</DialogTitle>
         <DialogDescription className="text-base">Changes apply from today. Past days stay as they were.</DialogDescription>
+        <div>
+          <Label htmlFor="edit-statement" className="mb-2 block text-base font-bold">Say it like it&apos;s already true</Label>
+          <Input id="edit-statement" value={statement} maxLength={80} onChange={(e) => setStatement(e.target.value)} className="bg-felt" />
+        </div>
         <LegEditor legs={legs} onChange={setLegs} />
-        <Button size="lg" disabled={!legsAreValid(legs)} onClick={() => { updateLegs(goal.id, legs); onClose(); }}>Save legs</Button>
+        <Button size="lg" disabled={!legsAreValid(legs) || statement.trim().length < 3} onClick={() => { updateStatement(goal.id, statement.trim()); updateLegs(goal.id, legs); onClose(); }}>Save goal</Button>
       </DialogContent>
     </Dialog>
   );

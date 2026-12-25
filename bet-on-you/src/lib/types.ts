@@ -21,6 +21,8 @@ export interface Goal {
   id: string;
   title: string;
   raw: string;
+  /** The goal said as if it's already true: "I'm a runner". */
+  statement: string;
   category: string;
   startsOn: DateKey;
   legs: Leg[];
@@ -81,6 +83,7 @@ export interface Voucher {
 }
 
 export interface Settings {
+  name: string;
   morningTime: string;
   morningBell: boolean;
   coachVoice: boolean;

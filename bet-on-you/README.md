@@ -1,6 +1,6 @@
 # Bet On You
 
-A goal app that plays like a betting app. You set a goal, get a daily slip of tasks ("legs"), and collect rewards you chose yourself. The only stake is effort: there's no money in it.
+A manifesting app that plays like a betting app, where the bet is on you. You say the dream as if it's already true, get a daily slip of tasks ("legs"), and collect rewards you chose yourself. The only stake is effort: there's no money in it.
 
 ## Run it
 
@@ -26,13 +26,19 @@ Then open http://localhost:3000. "See a demo" on the first screen loads eleven d
 
 Unticking a leg takes back an uncollected reward. Collected ones are final.
 
+## The person comes first
+
+- **The opening:** the first time the app opens each day, it fills the screen with your own "I am" statement and a line drawn from what you've actually landed (`src/components/you`).
+- **The water ritual** (`/ritual`, rules in `src/lib/ritual.ts`): set an intention in the kettle, let it out with the steam, set it solid in the freezer, then confirm it with the ice cube. The person taps through each stage when it has really happened, and the freezer time is only a guide.
+- **Saying the goal aloud** uses the browser's own speech recognition, which some browsers run online. It's hidden where unsupported.
+
 ## Where things live
 
 - `src/lib/engine.ts`: every rule above, as pure functions, tested in `engine.test.ts`
 - `src/lib/store.ts`: Zustand store, saved to local storage
 - `src/lib/ai/`: the mock planner, coach lines and reward check
 - `src/app/api/plan/route.ts`: goal in, plan out
-- `src/components/`: `slip`, `board`, `payouts`, `live`, `setup`, `shell`, and shadcn/ui in `ui`
+- `src/components/`: `slip`, `board`, `payouts`, `live`, `ritual`, `you`, `setup`, `shell`, and shadcn/ui in `ui`
 
 ## Plugging in a real model
 

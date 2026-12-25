@@ -27,6 +27,8 @@
   --pen: #067a43;
   --hot: #067a43;
   --steel: #a6f04c;
+  --water: #7cd0f7;
+  --ice: #cdeffd;
   --flame: #ff7d1f;
   --flame-core: #ffd9a3;
 
@@ -68,6 +70,8 @@
   --color-pen: var(--pen);
   --color-hot: var(--hot);
   --color-steel: var(--steel);
+  --color-water: var(--water);
+  --color-ice: var(--ice);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);

@@ -3,6 +3,7 @@
 import { MotionConfig } from "motion/react";
 import { useEffect } from "react";
 import { WinOverlay } from "@/components/payouts/win-overlay";
+import { Opening } from "@/components/you/opening";
 import { STORAGE_KEY, useGame } from "@/lib/store";
 import { useMorningBell } from "./use-morning-bell";
 
@@ -32,6 +33,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     <MotionConfig reducedMotion="user">
       {children}
       <WinOverlay />
+      <Opening />
     </MotionConfig>
   );
 }

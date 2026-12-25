@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { addDays } from "./dates";
-import { accaFor, bestStreak, currentStreak, dayProgress, formRating, priceFor } from "./engine";
+import { accaFor, bestStreak, currentStreak, dayProgress, dayStatus, formRating, priceFor } from "./engine";
 import { useGame } from "./store";
 
 /** Everything the screens read, worked out from saved data in one place. */
@@ -25,6 +25,7 @@ export function useGameView() {
       acca: startDate && startDate <= today ? accaFor(days, goals, rules, startDate, today, today) : null,
       streak: currentStreak(days, rules, today),
       best: bestStreak(days, rules, today),
+      landed: Object.keys(days).filter((d) => dayStatus(days[d], rules, d, today) === "won").length,
       form,
       price,
       yesterdayPrice,

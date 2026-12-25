@@ -6,6 +6,8 @@ import { demoState } from "./demo";
 import {
   accaFor, currentStreak, dayProgress, dayStatus, fillDays, formRating, OPENING_PRICE, priceFor, rebuildDay, settleVouchers, type Days,
 } from "./engine";
+import { advance, freezeProgress, FREEZE_MS, type Ritual } from "./ritual";
+import { cheer, greeting } from "./cheer";
 import type { DayLog, Goal, Rewards, Rules, Voucher } from "./types";
 
 const START = "2026-03-02"; // a Monday
@@ -31,7 +33,7 @@ const run = (...done: number[]): Days =>
     return [d, n < 0 ? day(d, 0, 0) : day(d, n)];
   }));
 const goalOn = (days: number[]): Goal => ({
-  id: "g", title: "G", raw: "g", category: "x", startsOn: START, milestones: [], archived: false,
+  id: "g", title: "G", raw: "g", statement: "I am", category: "x", startsOn: START, milestones: [], archived: false,
   legs: [{ id: "l0", goalId: "g", title: "Leg", minutes: 10, effort: 1, days, tip: "", starter: "" }],
 });
 const EVERY = [0, 1, 2, 3, 4, 5, 6];
@@ -197,5 +199,26 @@ describe("demo", () => {
       expect(currentStreak(s.days!, s.rules!, today)).toBeGreaterThanOrEqual(2);
       expect(s.vouchers!.some((v) => !v.claimedAt)).toBe(true);
     }
+  });
+});
+
+describe("water ritual", () => {
+  it("goes steam, tray, freezing, cube, done, and stays done", () => {
+    let r: Ritual = { id: "r", intention: "I'm a runner", stage: "steam", startedAt: 1, frozenAt: null, doneAt: null };
+    const seen = [1, 2, 3, 4, 5].map((t) => (r = advance(r, t)).stage);
+    expect(seen).toEqual(["tray", "freezing", "cube", "done", "done"]);
+    expect(r).toMatchObject({ frozenAt: 2, doneAt: 4 });
+    expect(freezeProgress(r, 2 + FREEZE_MS / 2)).toBe(0.5);
+    expect(freezeProgress(r, 2 + FREEZE_MS * 9)).toBe(1);
+  });
+});
+
+describe("cheer", () => {
+  it("speaks from what they've done, and works without a name", () => {
+    expect(greeting(8, "Sam")).toBe("Morning, Sam");
+    expect(greeting(20, "")).toBe("Evening");
+    expect(cheer({ streak: 9, landed: 9, legs: 30 })).toContain("9 days");
+    expect(cheer({ streak: 0, landed: 1, legs: 4 })).toContain("1 day ");
+    expect(cheer({ streak: 0, landed: 0, legs: 0 })).toContain("first win");
   });
 });

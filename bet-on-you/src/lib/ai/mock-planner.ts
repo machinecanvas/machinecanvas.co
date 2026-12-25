@@ -7,6 +7,7 @@ type Row = [string, number, Effort, Run, string, string];
 
 interface Playbook {
   category: string;
+  statement: string;
   match: RegExp;
   legs: Row[];
   milestones: [string, string, string, string];
@@ -15,6 +16,7 @@ interface Playbook {
 const PLAYBOOKS: Playbook[] = [
   {
     category: "Cutting down",
+    statement: "I'm free, and I choose what I want",
     match: /\b(quit|quitting|stop|give up|giving up|cut down|cut out|cutting|less|reduce|sober|clean from)\b/i,
     legs: [
       ["Write down today's trigger time and your plan for it", 0.15, 1, "all", "Same time every day is the usual pattern. Name it before it arrives.", "Write one time of day. That's the leg started."],
@@ -26,6 +28,7 @@ const PLAYBOOKS: Playbook[] = [
   },
   {
     category: "Business",
+    statement: "I run a business that works",
     match: /\b(business|startup|side hustle|side project|freelanc\w*|clients?|customers?|sell|selling|launch|shop|brand|revenue)\b/i,
     legs: [
       ["Contact one potential customer", 0.25, 3, "all", "Ask about their problem, not your product.", "Write the first line of the message."],
@@ -37,6 +40,7 @@ const PLAYBOOKS: Playbook[] = [
   },
   {
     category: "Coding",
+    statement: "I'm someone who builds things",
     match: /\b(code|coding|program\w*|developer|javascript|typescript|python|react|software|build an? (app|website|game))\b/i,
     legs: [
       ["Build one small piece of your project", 0.55, 3, "all", "Small enough to finish today.", "Open the editor and write one comment saying what you'll build."],
@@ -47,6 +51,7 @@ const PLAYBOOKS: Playbook[] = [
   },
   {
     category: "Running",
+    statement: "I'm a runner",
     match: /\b(5k|10k|half marathon|marathon|jog\w*|running|run (a|further|faster|more|every)|start running|couch to)\b/i,
     legs: [
       ["Run or run-walk at chatting pace", 0.65, 3, "odd", "If you can't talk, slow down. Slow is how you get fast.", "Put your shoes on and stand outside."],
@@ -58,6 +63,7 @@ const PLAYBOOKS: Playbook[] = [
   },
   {
     category: "Fitness",
+    statement: "I'm strong and getting stronger",
     match: /\b(gym|fit|fitter|fitness|weight|muscle|strong|stronger|strength|workout|exercise|\d*kg|\d*lbs|stone|abs|shape|yoga|swim\w*|cycl\w*)\b/i,
     legs: [
       ["Strength session: push, pull, legs", 0.6, 3, "odd", "Leave two reps in the tank on every set.", "Do one set of one exercise."],
@@ -69,6 +75,7 @@ const PLAYBOOKS: Playbook[] = [
   },
   {
     category: "Language",
+    statement: "I speak a new language",
     match: /\b(spanish|french|german|italian|japanese|korean|mandarin|chinese|portuguese|arabic|polish|welsh|dutch|language|fluent)\b/i,
     legs: [
       ["Learn and say aloud ten new words", 0.3, 2, "all", "Whole phrases stick better than single words.", "Learn one word."],
@@ -79,6 +86,7 @@ const PLAYBOOKS: Playbook[] = [
   },
   {
     category: "Study",
+    statement: "I know my stuff and I'm ready",
     match: /\b(exam|study\w*|revis\w*|degree|course|university|college|dissertation|gcse|a-levels?|certification|driving test|theory test)\b/i,
     legs: [
       ["One focused study block, phone in another room", 0.55, 3, "all", "Start with the topic you've been dodging.", "Open the book to the right page."],
@@ -89,6 +97,7 @@ const PLAYBOOKS: Playbook[] = [
   },
   {
     category: "Writing",
+    statement: "I'm a writer",
     match: /\b(writ\w*|novel|blog|script|screenplay|poem|poetry|journal\w*)\b/i,
     legs: [
       ["Write new words, no editing", 0.65, 3, "all", "Bad pages can be fixed. Blank ones can't.", "Write one bad sentence."],
@@ -99,6 +108,7 @@ const PLAYBOOKS: Playbook[] = [
   },
   {
     category: "Money",
+    statement: "I'm great with money",
     match: /\b(sav(e|ing|ings)|money|debt|budget\w*|deposit|afford|spend\w*|invest\w*|pay off)\b/i,
     legs: [
       ["Log everything you spent today", 0.3, 1, "all", "No judgement, just numbers.", "Log one purchase."],
@@ -109,6 +119,7 @@ const PLAYBOOKS: Playbook[] = [
   },
   {
     category: "Sleep",
+    statement: "I sleep deeply and wake up ready",
     match: /\b(sleep\w*|wake up|waking|early riser|bedtime|insomnia|morning person)\b/i,
     legs: [
       ["Get outside light soon after waking", 0.35, 2, "all", "Even a grey sky counts.", "Open the curtains."],
@@ -119,6 +130,7 @@ const PLAYBOOKS: Playbook[] = [
   },
   {
     category: "Music",
+    statement: "I'm a musician",
     match: /\b(guitar|piano|drums?|violin|bass|sing\w*|music\w*|dj|songs?|album|ukulele)\b/i,
     legs: [
       ["Slow practice on the hardest eight bars", 0.45, 3, "all", "Half speed, no mistakes.", "Play one bar, slowly."],
@@ -129,6 +141,7 @@ const PLAYBOOKS: Playbook[] = [
   },
   {
     category: "Home",
+    statement: "I live in a home I love",
     match: /\b(tidy|clean|declutter\w*|house|flat|garden\w*|diy|decorat\w*|room|garage|organi[sz]e)\b/i,
     legs: [
       ["Clear one zone completely", 0.6, 2, "all", "A drawer counts. Finish it.", "Pick up five things."],
@@ -141,6 +154,7 @@ const PLAYBOOKS: Playbook[] = [
 
 const GENERIC: Omit<Playbook, "match"> = {
   category: "Personal goal",
+  statement: "I make my dreams happen",
   legs: [
     ["Do one focused block on it, phone away", 0.6, 3, "all", "Decide the first move before you sit down.", "Write the first tiny step."],
     ["Learn one thing that moves it forward", 0.25, 2, "odd", "One article, one video or one question to someone who's done it.", "Search one question."],
@@ -196,6 +210,7 @@ export function buildPlan({ goal, minutesPerDay, daysPerWeek }: PlanRequest): Go
 
   return {
     title: tidyTitle(goal),
+    statement: book.statement,
     category: book.category,
     legs,
     milestones: [...book.milestones],

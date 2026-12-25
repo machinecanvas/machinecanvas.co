@@ -33,7 +33,7 @@ export function Landing() {
             {returning ? "Back for another?" : "Back yourself."}
           </h1>
           <p className="mt-6 max-w-[42ch] text-lg text-slip-dim">
-            Set a goal and get a short slip of tasks each day. Land them and collect the rewards you picked. The only stake is your effort.
+            You&apos;re the favourite here. Say the dream out loud, set your intention, and take a few small steps towards it every day. Land them and collect the rewards you picked.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/setup" className={cn(buttonVariants({ variant: "paper", size: "lg" }))}>{returning ? "Place a new bet" : "Place your first bet"}</Link>

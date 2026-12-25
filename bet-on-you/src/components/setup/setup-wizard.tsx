@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Mic, Square } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Choice } from "@/components/choice";
 import { RewardIcon } from "@/components/reward-icon";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { GoalPlan } from "@/lib/ai/types";
@@ -16,6 +17,7 @@ import { emptyGame, useGame } from "@/lib/store";
 import type { Rewards, Rules } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { LegEditor, legsAreValid } from "./leg-editor";
+import { useDictation } from "./use-dictation";
 import { RewardEditor, rewardsAreValid } from "./reward-editor";
 
 const EXAMPLES = ["Run a 5k without stopping", "Learn enough Spanish for a holiday", "Launch my side hustle", "Cut down on late-night scrolling"];
@@ -34,7 +36,10 @@ function Wizard({ onDone }: { onDone: () => void }) {
   const router = useRouter();
   const saved = useGame();
   const [step, setStep] = useState(0);
+  const [draftName, setName] = useState<string | null>(null);
+  const name = draftName ?? (saved.isDemo ? "" : saved.settings.name);
   const [goal, setGoal] = useState("");
+  const voice = useDictation((text) => setGoal(text.slice(0, 300)));
   const [minutes, setMinutes] = useState(45);
   const [daysPerWeek, setDaysPerWeek] = useState(5);
   const [plan, setPlan] = useState<GoalPlan | null>(null);
@@ -53,6 +58,7 @@ function Wizard({ onDone }: { onDone: () => void }) {
   };
 
   const compile = async () => {
+    if (voice.listening) voice.toggle();
     setBusy(true);
     setError(null);
     try {
@@ -77,12 +83,12 @@ function Wizard({ onDone }: { onDone: () => void }) {
 
   const place = () => {
     if (!plan) return;
-    saved.placeGoal(plan, goal.trim(), addDays(saved.today, startIn), rewards, rules);
+    saved.placeGoal(name.trim(), { ...plan, statement: plan.statement.trim() }, goal.trim(), addDays(saved.today, startIn), rewards, rules);
     router.push("/");
     onDone();
   };
 
-  const canGo = [goal.trim().length >= 3 && !busy, !!plan && legsAreValid(plan.legs), rewardsAreValid(rewards), true][step];
+  const canGo = [goal.trim().length >= 3 && !busy, !!plan && plan.statement.trim().length >= 3 && legsAreValid(plan.legs), rewardsAreValid(rewards), true][step];
   const next = [compile, () => go(2), () => go(3), place][step];
   const nextLabel = [busy ? "Pricing it up…" : "Build my legs", "Set my rewards", "Check the slip", "Place bet"][step];
 
@@ -107,11 +113,23 @@ function Wizard({ onDone }: { onDone: () => void }) {
       <main className="flex-1 py-8">
         {step === 0 && (
           <>
-            <Label htmlFor="goal" className="block font-heading text-6xl leading-[0.9] font-black sm:text-7xl">What are you backing yourself to do?</Label>
-            <Textarea id="goal" value={goal} maxLength={300} onChange={(e) => setGoal(e.target.value)} placeholder="Say it how you'd say it to a mate" className="mt-6 min-h-28 text-xl" />
+            <Label htmlFor="goal" className="block font-heading text-6xl leading-[0.9] font-black sm:text-7xl">What&apos;s the dream?</Label>
+            <p className="mt-3 max-w-[60ch] text-lg text-chalk-dim">Say it big. We&apos;ll break it into steps small enough to do today.</p>
+            <Textarea id="goal" value={goal} maxLength={300} onChange={(e) => setGoal(e.target.value)} placeholder="Say it how you'd say it to a mate" className="mt-6 min-h-28 bg-felt text-xl" />
+            {voice.supported && (
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Button variant={voice.listening ? "paper" : "default"} onClick={voice.toggle}>
+                  {voice.listening ? <><Square /> Stop recording</> : <><Mic /> Say it out loud</>}
+                </Button>
+                <p className="flex-1 basis-60 text-sm text-chalk-dim" role="status">{voice.listening ? "Listening. Say what you want." : "Your browser turns speech into text, and may use its maker's online service to do it."}</p>
+              </div>
+            )}
+            {voice.error && <p className="mt-2 text-destructive" role="alert">{voice.error}</p>}
             <div className="mt-3 flex flex-wrap gap-2">
               {EXAMPLES.map((x) => <Button key={x} variant="secondary" className="font-normal" onClick={() => setGoal(x)}>{x}</Button>)}
             </div>
+            <Label htmlFor="name" className="mt-8 mb-2 block text-base font-bold">Your first name</Label>
+            <Input id="name" value={name} maxLength={24} autoComplete="given-name" onChange={(e) => setName(e.target.value)} className="max-w-sm bg-felt" />
             <div className="mt-8 grid gap-6 sm:grid-cols-2">
               <div>
                 <p className="mb-2 font-bold">Time you can give a day</p>
@@ -129,7 +147,10 @@ function Wizard({ onDone }: { onDone: () => void }) {
         {step === 1 && plan && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
             <h1 className="text-6xl font-black">{plan.title}</h1>
-            <p className="mt-3 text-lg text-chalk-dim">Here are your legs. Change anything that doesn&apos;t fit your life.</p>
+            <Label htmlFor="statement" className="mt-6 mb-2 block text-base font-bold">Say it like it&apos;s already true</Label>
+            <Input id="statement" value={plan.statement} maxLength={80} onChange={(e) => setPlan({ ...plan, statement: e.target.value })} className="h-16 bg-felt font-heading text-3xl font-extrabold text-hot md:text-3xl" />
+            <p className="mt-2 text-chalk-dim">You&apos;ll see this every day when you open the app.</p>
+            <p className="mt-8 text-lg">Here are the steps that get you there. Change anything that doesn&apos;t fit your life.</p>
             {plan.note && <p className="mt-4 rounded-lg bg-felt-raised p-4" role="note">{plan.note}</p>}
             <div className="mt-6"><LegEditor legs={plan.legs} onChange={(legs) => setPlan({ ...plan, legs })} /></div>
           </motion.div>
@@ -149,7 +170,7 @@ function Wizard({ onDone }: { onDone: () => void }) {
           <div className="mx-auto max-w-lg">
             <motion.div initial={{ y: 40, rotate: -2 }} animate={{ y: 0, rotate: 0 }} className="slip-paper torn">
               <div className="px-6 py-4">
-                <h1 className="text-5xl font-black">{plan.title}</h1>
+                <h1 className="text-5xl font-black">{plan.statement}</h1>
                 <ul className="mt-4">
                   {plan.legs.map((l, i) => (
                     <li key={i} className="perforated flex justify-between gap-4 py-3">

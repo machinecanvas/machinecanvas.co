@@ -13,7 +13,7 @@ export function demoState(today: DateKey): Partial<GameData> {
   const raw = "I want to run a 5k without stopping";
   const plan = buildPlan({ goal: raw, minutesPerDay: 45, daysPerWeek: 7 });
   const goals: Goal[] = [{
-    id: "demo", title: plan.title, raw, category: plan.category, startsOn: startDate,
+    id: "demo", title: plan.title, raw, statement: plan.statement, category: plan.category, startsOn: startDate,
     legs: plan.legs.map((l, i) => ({ ...l, id: `demo-${i}`, goalId: "demo" })),
     milestones: plan.milestones, archived: false,
   }];
@@ -36,5 +36,10 @@ export function demoState(today: DateKey): Partial<GameData> {
   }
   const yesterday = addDays(today, -1);
   vouchers = vouchers.map((v) => (v.earnedOn < yesterday ? { ...v, claimedAt: fromKey(v.earnedOn).getTime() + 7 * 3_600_000 } : v));
-  return { goals, rewards, rules, days, vouchers, startDate, isDemo: true, morningSeen: today };
+  const sealed = fromKey(startDate).getTime();
+  return {
+    goals, rewards, rules, days, vouchers, startDate, isDemo: true, morningSeen: today,
+    settings: { name: "Alex", morningTime: "08:00", morningBell: false, coachVoice: false },
+    rituals: [{ id: "demo", intention: plan.statement, stage: "done", startedAt: sealed, frozenAt: sealed, doneAt: sealed + 6 * 3_600_000 }],
+  };
 }

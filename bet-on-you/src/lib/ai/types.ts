@@ -10,6 +10,8 @@ export type PlannedLeg = Omit<Leg, "id" | "goalId">;
 
 export interface GoalPlan {
   title: string;
+  /** Present tense, first person. */
+  statement: string;
   category: string;
   legs: PlannedLeg[];
   /** One line per week, for the first four weeks. */

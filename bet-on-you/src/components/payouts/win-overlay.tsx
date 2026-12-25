@@ -13,6 +13,7 @@ export function WinOverlay() {
   const win = useGame((s) => s.win);
   const dismiss = useGame((s) => s.dismissWin);
   const today = useGame((s) => s.today);
+  const name = useGame((s) => s.settings.name);
   const router = useRouter();
   const big = win?.tier === "daily" || win?.tier === "weekly";
 
@@ -33,7 +34,7 @@ export function WinOverlay() {
                 <div className="px-7 py-8 text-center">
                   <DialogTitle className="text-7xl font-black">{win.tier === "weekly" ? "The week's in!" : "Winner!"}</DialogTitle>
                   <DialogDescription className="mt-3 text-lg text-slip-ink">
-                    {win.tier === "weekly" ? "Your accumulator landed. You earned:" : `${win.earnedOn === today ? "Today" : "Yesterday"}'s bet landed. You earned:`}
+                    {win.tier === "weekly" ? `${name ? `${name}, your` : "Your"} accumulator landed. You earned:` : `${name ? `${name}, ` : ""}${win.earnedOn === today ? (name ? "today" : "Today") : name ? "yesterday" : "Yesterday"}'s bet landed. You earned:`}
                   </DialogDescription>
                   <motion.div initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 14, delay: 0.1 }} className="perforated mt-6 pt-6">
                     <RewardIcon name={win.icon} className="mx-auto size-16" />

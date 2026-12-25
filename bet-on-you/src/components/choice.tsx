@@ -20,7 +20,7 @@ export function Choice<T extends string | number>({ label, value, options, onCha
           value={o.value}
           nativeButton
           render={<button type="button" />}
-          className="min-h-11 min-w-12 rounded-lg border border-input px-3.5 font-bold transition-colors hover:bg-felt-raised data-checked:border-slip data-checked:bg-slip data-checked:text-chalk"
+          className="min-h-11 min-w-12 rounded-lg border border-input px-3.5 font-bold transition-colors hover:bg-felt-raised data-checked:border-slip data-checked:bg-slip data-checked:text-slip-ink data-checked:hover:bg-slip-shade"
         >
           {o.label}
         </Radio.Root>

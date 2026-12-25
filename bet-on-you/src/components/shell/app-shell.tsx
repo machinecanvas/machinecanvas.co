@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, CalendarRange, Radio, Settings, Ticket, TicketCheck } from "lucide-react";
+import { Activity, CalendarRange, Radio, Settings, Snowflake, Ticket, TicketCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Flame } from "@/components/flame";
@@ -12,6 +12,7 @@ import { Landing } from "./landing";
 const NAV = [
   { href: "/", label: "Slip", icon: Ticket },
   { href: "/week", label: "Week", icon: CalendarRange },
+  { href: "/ritual", label: "Ritual", icon: Snowflake },
   { href: "/live", label: "Live", icon: Radio },
   { href: "/payouts", label: "Payouts", icon: TicketCheck },
   { href: "/form", label: "Form", icon: Activity },
@@ -69,7 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 lg:px-8 lg:pb-12">{children}</main>
       </div>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-felt pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t bg-felt pb-[env(safe-area-inset-bottom)] lg:hidden">
         {NAV.map((n) => <NavLink key={n.href} {...n} active={path === n.href} badge={n.href === "/payouts" ? ready.length : 0} />)}
       </nav>
     </div>
