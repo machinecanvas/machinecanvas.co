@@ -69,6 +69,10 @@ In Xcode, choose your team under Signing & Capabilities, pick a phone, and press
 
 Then add the `testflight` label to a pull request, and approve the run when GitHub asks.
 
+## Preview
+
+`npm run build:preview` packs the screens into `preview/`, a few files that run from any folder with no server. It uses the built-in steps instead of Claude, and leaves out what only a phone can do.
+
 ## Claude
 
 Plans (`/api/plan`) and live coach lines (`/api/coach`) are written by Claude. Put an API key from the [Claude Console](https://platform.claude.com) in `.env.local`, which git ignores, or in your host's environment variables:

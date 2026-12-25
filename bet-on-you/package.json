@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build:app": "BUILD_TARGET=app next build && cap sync ios",
+    "build:preview": "BUILD_TARGET=app next build && node scripts/preview/build.mjs",
     "open:app": "cap open ios"
   },
   "dependencies": {
