@@ -90,7 +90,7 @@ ANTHROPIC_API_KEY=...
 - **Rules don't depend on the model:** `fitPlan` holds every plan to the person's time and days, and the alcohol and gambling warnings are the app's own.
 - **Goals that could hurt someone** get a message, not a plan.
 - **What's sent**, once the person agrees: the goal, minutes, free days, timescale and answers to the three questions. Never the name, rewards or history. This model needs 30-day data retention.
-- **The server:** `BUILD_TARGET=server` builds the AI route and no screens, and answers only the iPhone app. It runs on Vercel as `bet-on-you-ai`, where `ANTHROPIC_API_KEY` is set as a sensitive variable for production only.
+- **The server:** `BUILD_TARGET=server` builds the AI route and no screens, and answers only the iPhone app. It runs on Vercel as `bet-on-you-ai`, where `ANTHROPIC_API_KEY` is set as a sensitive variable for production only. `scripts/deploy-ai.sh` sets it all up and `scripts/check-ai.sh` tests it, both run by the `ai-server` label once the owner approves.
 - **Cost:** each plan is billed. The app's origin can be faked, so the guards are a rate limit per address in Vercel's firewall and prepaid credit with auto-reload off.
 
 ## Still simulated
