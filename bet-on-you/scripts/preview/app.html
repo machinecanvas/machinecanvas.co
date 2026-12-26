@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en-GB" class="antialiased">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bet On You</title>
+<link rel="stylesheet" href="./app.css">
+</head>
+<body class="min-h-dvh">
+<div id="root"></div>
+<script>
+// Some browsers block saving inside a preview, so keep things until the page closes instead.
+try { localStorage.length } catch {
+  const kept = new Map();
+  Object.defineProperty(window, "localStorage", { value: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) } });
+}
+</script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

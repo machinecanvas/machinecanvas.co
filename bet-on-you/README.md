@@ -1,0 +1,100 @@
+# Bet On You
+
+A manifesting app that plays like a betting app, where the bet is on you. You say the dream as if it's already true, get a daily slip of tasks ("legs"), and collect rewards you chose yourself. The only stake is effort: there's no money in it.
+
+## Run it
+
+```bash
+npm install
+npm run dev
+```
+
+Then open http://localhost:3000. "See a demo" on the first screen loads eleven days of sample history.
+
+`npm test`, `npm run lint`, `npm run typecheck` and `npm run build` are the checks.
+
+## How the game works
+
+| Thing | Rule |
+| --- | --- |
+| Day | Lands at the share of legs you set (100%, 80% or 60%) |
+| Cash-out | A smaller reward for part of a day. Finishing the day upgrades it if you haven't collected it |
+| Week | Seven days from your first bet, not Monday to Sunday. Rest days lower the target |
+| Streak | Landed days in a row. Rest and part-landed days hold it, a miss ends it |
+| Form | Recency-weighted completion over 21 days, plus a small streak bonus. An unfinished today never lowers it |
+| Price | Form mapped onto traditional odds. It's a game score, not a forecast |
+
+Unticking a leg takes back an uncollected reward. Collected ones are final.
+
+## The person comes first
+
+- **The opening:** the first time the app opens each day, it fills the screen with your own "I am" statement and a line drawn from what you've actually landed (`src/components/you`).
+- **The water ritual** (`/ritual`, rules in `src/lib/ritual.ts`): get clear on what you want and why, speak it into the kettle, let it out with the steam, pour it, set it solid in the freezer, then confirm it with the ice cube. The person taps through each stage when it has really happened
+- **Daydream** (`/daydream`): a few quiet prompts to picture it as done, with a version for falling asleep that goes dark by itself
+- **Drip**: the water, as a character. A drop, a cloud when it rises, ice when it's done. Steps, landed days and the practice earn points (`src/lib/points.ts`), points make levels, and levels win hats
+- **Move** (`/move`): one real, physical thing to do towards it, beside what's left of the day's steps. Finishing it adds it to the evidence
+- **Evidence** (`/evidence`): a journal of small signs, read back in the evening with the steps landed that day
+- **Saying the goal aloud** uses the browser's own speech recognition, which some browsers run online. It's hidden where unsupported.
+
+## Where things live
+
+- `src/lib/engine.ts`: every rule above, as pure functions, tested in `engine.test.ts`
+- `src/lib/store.ts`: Zustand store, saved to local storage
+- `src/lib/ai/`: the Claude planner, the built-in templates and coach lines, and the reward check
+- `src/app/api/plan/route.ts`: goal in, plan out
+- `src/components/`: `slip`, `board`, `payouts`, `live`, `ritual`, `you`, `setup`, `shell`, and shadcn/ui in `ui`
+
+## iPhone app
+
+`ios/` is an Xcode project made with [Capacitor](https://capacitorjs.com). The screens are bundled inside the app, so it opens offline. Building needs a Mac with Xcode, and Node 24 or newer.
+
+```
+npm install
+npm run build:app
+npm run open:app
+```
+
+In Xcode, choose your team under Signing & Capabilities, pick a phone, and press Run. Run `build:app` again after any change to `src`.
+
+- **AI:** set `NEXT_PUBLIC_API_URL` to the server's address when running `build:app`. Without it the app uses the built-in steps and never mentions Claude. The API key belongs on that server, never in the app.
+- **Permission:** nothing goes to Claude until the person says yes, and they can change it in Settings.
+- **On the phone:** `src/lib/native.ts` covers saving, vibration and notifications. `src/lib/alerts.ts` decides which notifications are waiting: two weeks of mornings, a second ring 20 minutes later, pushes after "I'm putting it off", and the ice.
+- **Hesitation:** `src/lib/hesitation.ts` guesses from sound level, distance moved and time whether someone is putting a step off. Sound and location stay in memory. iOS pauses this when the phone is locked, so the waiting notifications take over.
+- **Plus:** `src/lib/plus.ts` holds proposed prices. Nothing is on sale or locked until StoreKit is added.
+- **Widget:** `ios/App/BetWidget`. `src/lib/widget.ts` works out two weeks of days and the app leaves them in an App Group folder, `group.com.machinecanvas.betonyou`, so the widget changes at midnight by itself. Xcode registers the group when you choose your team for both targets.
+- **App ID:** `com.machinecanvas.betonyou`, in `capacitor.config.ts` and the Xcode project. It can't change once the app is uploaded to App Store Connect.
+- **Before submitting:** a privacy policy page, screenshots, the age-rating questions, and an update to `PrivacyInfo.xcprivacy` if what's collected changes.
+
+### TestFlight
+
+`.github/workflows/bet-on-you-testflight.yml` builds a private test version on GitHub's Mac and sends it to Apple. It never submits to the App Store. In the repository's settings, make an environment called `testflight`, add yourself as a required reviewer, and give it four secrets:
+
+- `APPLE_TEAM_ID`: from Membership details in your Apple Developer account
+- `APPLE_KEY_ID`, `APPLE_ISSUER_ID` and `APPLE_API_KEY`: from a team key with Admin access, made in App Store Connect under Users and Access, Integrations. `APPLE_API_KEY` is the whole text of the `.p8` file
+
+Then add the `testflight` label to a pull request, and approve the run when GitHub asks.
+
+## Preview
+
+`npm run build:preview` packs the screens into `preview/`, a few files that run from any folder with no server. It uses the built-in steps instead of Claude, and leaves out what only a phone can do.
+
+## Claude
+
+Plans (`/api/plan`) are written by Claude: one call when someone taps Make my plan, up to 5 per device in 30 days. Everything else, the live coach included, is built in. Put an API key from the [Claude Console](https://platform.claude.com) in `.env.local`, which git ignores, or in your host's environment variables:
+
+```
+ANTHROPIC_API_KEY=...
+```
+
+- **No key, or Claude can't be reached:** the app uses its built-in templates, and setup says the plan is a general one.
+- **Rules don't depend on the model:** `fitPlan` holds every plan to the person's time and days, and the alcohol and gambling warnings are the app's own.
+- **Goals that could hurt someone** get a message, not a plan.
+- **What's sent**, once the person agrees: the goal, minutes, free days, timescale and answers to the three questions. Never the name, rewards or history. This model needs 30-day data retention.
+- **The server:** `BUILD_TARGET=server` builds the AI route and no screens, and answers only the iPhone app. It runs on Vercel as `bet-on-you-ai`, where `ANTHROPIC_API_KEY` is set as a sensitive variable for production only. `scripts/deploy-ai.sh` sets it all up and `scripts/check-ai.sh` tests it, both run by the `ai-server` label once the owner approves.
+- **Cost:** each plan is billed. The app's origin can be faked, so the guards are a rate limit per address in Vercel's firewall and prepaid credit with auto-reload off.
+
+## Still simulated
+
+- **The live coach's senses.** It reacts to the timer, to you leaving the tab, and to movement or sound if you turn on the camera or mic. Both are read on the device; nothing is recorded or sent.
+- **The morning bell** only rings while the app is open in a tab. Reaching a closed app needs a push server.
+- **Data** lives in one browser, with no accounts or sync.

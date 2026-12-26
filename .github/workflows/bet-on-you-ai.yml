@@ -1,0 +1,42 @@
+name: Bet On You AI server
+
+# Puts the plan-writing server on Vercel. It has no screens, so this doesn't make the app public.
+# Start it by adding the "ai-server" label to a pull request, or from the Actions tab once this file is on main.
+# Both keys live in the "ai-server" environment, which should require the owner's approval.
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bet-on-you-ai
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || (github.event.label.name == 'ai-server' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ai-server
+    defaults:
+      run:
+        working-directory: bet-on-you
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/vercel" vercel@69.10.0
+      - name: Deploy
+        env:
+          VERCEL: ${{ runner.temp }}/vercel/node_modules/.bin/vercel
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: scripts/deploy-ai.sh
+      - name: Ask it for a real plan
+        run: scripts/check-ai.sh
