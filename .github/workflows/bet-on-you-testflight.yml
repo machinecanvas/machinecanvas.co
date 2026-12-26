@@ -35,7 +35,7 @@ jobs:
       - run: npm test
       - run: npm run build:app
       # A tar keeps the links between folders that Xcode follows.
-      - run: tar -czf "$RUNNER_TEMP/project.tgz" ios node_modules/@capacitor/{ios,haptics,local-notifications,preferences}
+      - run: tar -czf "$RUNNER_TEMP/project.tgz" ios node_modules/@capacitor/{ios,geolocation,haptics,local-notifications,preferences}
       - uses: actions/upload-artifact@v6
         with:
           name: project
