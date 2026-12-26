@@ -4,14 +4,16 @@ import { Minus, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { PlannedLeg } from "@/lib/ai/types";
+import { STRETCHES } from "@/lib/road";
 import { cn } from "@/lib/utils";
 
 export type DraftLeg = PlannedLeg & { id?: string };
 
 const WEEK = [[1, "M", "Monday"], [2, "T", "Tuesday"], [3, "W", "Wednesday"], [4, "T", "Thursday"], [5, "F", "Friday"], [6, "S", "Saturday"], [0, "S", "Sunday"]] as const;
 
-/** Every leg needs a name and at least one day, or it can never be landed. */
-export const legsAreValid = (legs: DraftLeg[]) => legs.length > 0 && legs.every((l) => l.title.trim() && l.days.length);
+/** Every leg needs a name and at least one day, or it can never be landed. No stretch may be empty. */
+export const legsAreValid = (legs: DraftLeg[]) =>
+  legs.length > 0 && legs.every((l) => l.title.trim() && l.days.length) && STRETCHES.every((p) => legs.some((l) => l.phase === undefined || l.phase === p));
 
 export function LegEditor({ legs, onChange }: { legs: DraftLeg[]; onChange: (legs: DraftLeg[]) => void }) {
   const patch = (i: number, p: Partial<DraftLeg>) => onChange(legs.map((l, j) => (j === i ? { ...l, ...p } : l)));

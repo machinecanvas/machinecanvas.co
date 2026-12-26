@@ -15,12 +15,15 @@ async function handle(request: Request) {
   const daysPerWeek = Number(body?.daysPerWeek);
   const months = Number(body?.months ?? 12);
 
+  const text = (k: string) => (typeof body?.[k] === "string" ? body[k].trim().slice(0, 200) : "");
+  const level = (["new", "some", "strong"] as const).find((l) => l === body?.level) ?? "new";
+
   if (goal.length < 3 || goal.length > 300) return fail("Describe your goal in 3 to 300 characters.");
   if (!(minutesPerDay >= 10 && minutesPerDay <= 240)) return fail("Pick between 10 and 240 minutes a day.");
   if (!Number.isInteger(daysPerWeek) || daysPerWeek < 3 || daysPerWeek > 7) return fail("Pick 3 to 7 days a week.");
   if (!Number.isInteger(months) || months < 1 || months > 60) return fail("Pick between 1 month and 5 years.");
 
-  const req = { goal, minutesPerDay, daysPerWeek, months };
+  const req = { goal, minutesPerDay, daysPerWeek, months, level, have: text("have"), hurdle: text("hurdle") };
   if (hasClaude()) {
     try {
       return Response.json(await claudePlanner.plan(req));

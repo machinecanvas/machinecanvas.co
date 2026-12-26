@@ -11,7 +11,7 @@ import { Landing } from "./landing";
 
 const NAV = [
   { href: "/", label: "Slip", icon: Ticket },
-  { href: "/week", label: "Week", icon: CalendarRange },
+  { href: "/week", label: "Diary", icon: CalendarRange },
   { href: "/ritual", label: "Ritual", icon: Snowflake },
   { href: "/live", label: "Live", icon: Radio },
   { href: "/payouts", label: "Payouts", icon: TicketCheck },

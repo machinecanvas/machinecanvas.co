@@ -15,6 +15,8 @@ export interface Leg {
   tip: string;
   /** A two-minute version, offered when someone is stuck. */
   starter: string;
+  /** Which stretch of the road it belongs to, 0 to 3. Without one it runs throughout. */
+  phase?: number;
 }
 
 export interface Goal {
@@ -30,6 +32,8 @@ export interface Goal {
   milestones: string[];
   /** The big stops after that. Goals placed before this existed have none. */
   road?: string[];
+  /** What it takes: kit, money, people, know-how. */
+  needs?: { text: string; got: boolean }[];
   /** How long they've given it. */
   months?: number;
   archived: boolean;

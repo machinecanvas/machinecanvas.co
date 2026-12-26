@@ -14,23 +14,25 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { buildPlan } from "@/lib/ai/mock-planner";
 import { aiAvailable, postJson } from "@/lib/native";
-import type { GoalPlan } from "@/lib/ai/types";
-import { addDays } from "@/lib/dates";
-import { emptyGame, useGame } from "@/lib/store";
+import type { GoalPlan, Level } from "@/lib/ai/types";
+import { addDays, formatDay, weekday } from "@/lib/dates";
+import { AI_PLANS_A_MONTH, aiPlansLeft, emptyGame, useGame } from "@/lib/store";
 import type { Rewards, Rules } from "@/lib/types";
 import { HORIZONS, hoursBy } from "@/lib/road";
 import { cn } from "@/lib/utils";
 import { Road } from "@/components/board/road";
 import { CoachStyle, WakeUp } from "./about-you";
 import { AiPermission } from "./ai-permission";
-import { LegEditor, legsAreValid } from "./leg-editor";
+import { StretchEditor } from "./stretch-editor";
+import { legsAreValid } from "./leg-editor";
 import { useDictation } from "./use-dictation";
 import { RewardEditor, rewardsAreValid } from "./reward-editor";
 
 const EXAMPLES = ["Run a marathon", "Run my own business full time", "Buy my first home", "Speak fluent Spanish"];
-const STEPS = ["You", "Dream", "Steps", "Rewards", "Place it"];
+const STEPS = ["You", "Your dream", "Quick questions", "Your plan", "Your rewards", "Place it"];
 /** Long enough to read as work being done, short enough not to drag. */
 const COMPILE_MS = 1100;
+const LEVELS: { value: Level; label: string }[] = [{ value: "new", label: "Total beginner" }, { value: "some", label: "I've done a bit" }, { value: "strong", label: "Already good at it" }];
 const BLANK = emptyGame();
 
 export function SetupWizard() {
@@ -52,6 +54,9 @@ function Wizard({ onDone }: { onDone: () => void }) {
   const [minutes, setMinutes] = useState(45);
   const [daysPerWeek, setDaysPerWeek] = useState(5);
   const [months, setMonths] = useState(12);
+  const [level, setLevel] = useState<Level>("new");
+  const [have, setHave] = useState("");
+  const [hurdle, setHurdle] = useState("");
   const [plan, setPlan] = useState<GoalPlan | null>(null);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -68,15 +73,16 @@ function Wizard({ onDone }: { onDone: () => void }) {
     window.scrollTo({ top: 0 });
   };
 
+  const canUseClaude = aiAvailable() && aiPlansLeft(saved, saved.today) > 0;
+
   const compile = async () => {
-    if (voice.listening) voice.toggle();
     setError(null);
-    if (aiAvailable() && saved.settings.aiConsent === null) return setAsking(true);
-    await write(aiAvailable() && saved.settings.aiConsent === true);
+    if (canUseClaude && saved.settings.aiConsent === null) return setAsking(true);
+    await write(canUseClaude && saved.settings.aiConsent === true);
   };
 
   const write = async (withClaude: boolean) => {
-    const req = { goal: goal.trim(), minutesPerDay: minutes, daysPerWeek, months };
+    const req = { goal: goal.trim(), minutesPerDay: minutes, daysPerWeek, months, level, have: have.trim(), hurdle: hurdle.trim() };
     setBusy(true);
     try {
       const [res] = await Promise.all([
@@ -86,14 +92,22 @@ function Wizard({ onDone }: { onDone: () => void }) {
       ]);
       const body = await res?.json().catch(() => null);
       if (res && res.status >= 400 && res.status < 500) throw new Error(body?.error);
+      if (body?.source === "claude") saved.countAiPlan();
       setPlan(res?.ok && body ? body : buildPlan(req));
-      go(2);
+      go(3);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "Couldn't build the plan. Try again.");
     } finally {
       setBusy(false);
     }
   };
+
+  const toQuestions = () => {
+    if (voice.listening) voice.toggle();
+    go(2);
+  };
+
+  const firstDay = plan && [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(saved.today, startIn + n)).find((d) => plan.legs.some((l) => !l.phase && l.days.includes(weekday(d))));
 
   const place = () => {
     if (!plan) return;
@@ -102,9 +116,9 @@ function Wizard({ onDone }: { onDone: () => void }) {
     onDone();
   };
 
-  const canGo = [name.trim().length > 0, goal.trim().length >= 3 && !busy, !!plan && plan.statement.trim().length >= 3 && legsAreValid(plan.legs), rewardsAreValid(rewards), true][step];
-  const next = [() => go(1), compile, () => go(3), () => go(4), place][step];
-  const nextLabel = ["That's me", busy ? "Working it out…" : "Work out how I get there", "Set my rewards", "Check the slip", "Place bet"][step];
+  const canGo = [name.trim().length > 0, goal.trim().length >= 3, !busy, !!plan && plan.statement.trim().length >= 3 && legsAreValid(plan.legs), rewardsAreValid(rewards), true][step];
+  const next = [() => go(1), toQuestions, compile, () => go(4), () => go(5), place][step];
+  const nextLabel = ["That's me", "Next", busy ? "Making your plan…" : "Make my plan", "Set my rewards", "Check the slip", "Place bet"][step];
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-env(safe-area-inset-top))] max-w-4xl flex-col px-4 sm:px-6">
@@ -114,14 +128,10 @@ function Wizard({ onDone }: { onDone: () => void }) {
         ) : (
           <Button variant="ghost" size="icon" onClick={() => go(step - 1)} aria-label="Back"><ArrowLeft /></Button>
         )}
-        <ol className="flex flex-1 gap-1.5" aria-label="Setup progress">
-          {STEPS.map((s, i) => (
-            <li key={s} aria-current={i === step ? "step" : undefined} className="flex-1">
-              <div className={`h-2 rounded-xs ${i <= step ? "bg-slip" : "bg-felt-raised"}`} />
-              <span className={`text-sm ${i === step ? "font-bold" : "text-chalk-dim"}`}>{s}</span>
-            </li>
-          ))}
-        </ol>
+        <div className="flex-1">
+          <div className="flex gap-1.5" aria-hidden>{STEPS.map((x, i) => <div key={x} className={`h-2 flex-1 rounded-xs ${i <= step ? "bg-slip" : "bg-felt-raised"}`} />)}</div>
+          <p className="mt-1 text-sm"><strong>{STEPS[step]}</strong><span className="text-chalk-dim">, step {step + 1} of {STEPS.length}</span></p>
+        </div>
       </header>
 
       <main className="flex-1 py-8">
@@ -132,7 +142,6 @@ function Wizard({ onDone }: { onDone: () => void }) {
             <p className="mt-3 max-w-[60ch] text-lg text-chalk-dim">Tell Drip who you are. No email and no password. It stays on this device.</p>
             <Label htmlFor="name" className="mt-8 mb-2 block text-base font-bold">Your first name</Label>
             <Input id="name" value={name} maxLength={24} autoComplete="given-name" onChange={(e) => setName(e.target.value)} className="max-w-sm bg-felt" />
-            <div className="mt-6"><WakeUp /></div>
             <div className="mt-6"><CoachStyle /></div>
           </>
         )}
@@ -169,12 +178,27 @@ function Wizard({ onDone }: { onDone: () => void }) {
                 <Choice label="How long" value={months} onChange={setMonths} options={HORIZONS} />
               </div>
             </div>
-            {busy && saved.settings.aiConsent && aiAvailable() && <p className="mt-8 text-chalk-dim" role="status">This can take up to a minute. Your steps are being written for you.</p>}
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <Drip mood="happy" className="float-right w-24 sm:w-32" />
+            <h1 className="text-6xl sm:text-7xl">Three quick questions</h1>
+            <p className="mt-3 max-w-[60ch] text-lg text-chalk-dim">So the plan fits you, not just anyone.</p>
+            <p className="clear-both mt-8 mb-2 font-bold">Where are you starting from?</p>
+            <Choice label="Starting from" value={level} onChange={setLevel} options={LEVELS} />
+            <Label htmlFor="have" className="mt-8 mb-2 block text-base font-bold">What have you already got going for you?</Label>
+            <Textarea id="have" value={have} maxLength={200} onChange={(e) => setHave(e.target.value)} placeholder="Kit, savings, skills, people who'd help" className="bg-felt" />
+            <Label htmlFor="hurdle" className="mt-8 mb-2 block text-base font-bold">What could get in the way?</Label>
+            <Textarea id="hurdle" value={hurdle} maxLength={200} onChange={(e) => setHurdle(e.target.value)} placeholder="Shifts, kids, money, a dodgy knee" className="bg-felt" />
+            {aiAvailable() && !canUseClaude && <p className="mt-6 text-chalk-dim" role="note">You&apos;ve had your {AI_PLANS_A_MONTH} AI plans for this month, so this one will be a starter plan you can edit.</p>}
+            {busy && saved.settings.aiConsent && canUseClaude && <p className="mt-8 text-chalk-dim" role="status">This can take up to a minute. Your whole plan is being written for you.</p>}
             {error && <p className="mt-6 text-destructive" role="alert">{error}</p>}
           </>
         )}
 
-        {step === 2 && plan && (
+        {step === 3 && plan && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
             <h1 className="text-6xl font-black">{plan.title}</h1>
             <Label htmlFor="statement" className="mt-6 mb-2 block text-base font-bold">Say it like it&apos;s already true</Label>
@@ -183,15 +207,21 @@ function Wizard({ onDone }: { onDone: () => void }) {
             <h2 className="mt-10 mb-4 text-4xl">The road there</h2>
             <Road road={plan.road} dream={plan.title} months={months} />
             <p className="mt-5 text-lg">Do your steps and that&apos;s <strong>{hoursBy(plan.legs, months)} hours</strong> behind your dream by then.</p>
-            <h2 className="mt-10 text-4xl">Your first four weeks</h2>
-            <p className="mt-3 text-lg">These steps start you off. Change anything that doesn&apos;t fit your life.</p>
+            {!!plan.needs.length && (
+              <>
+                <h2 className="mt-10 mb-3 text-4xl">What it takes</h2>
+                <ul className="list-disc space-y-1.5 pl-5 text-lg leading-snug">{plan.needs.map((n) => <li key={n}>{n}</li>)}</ul>
+              </>
+            )}
+            <h2 className="mt-10 text-4xl">Your daily steps</h2>
+            <p className="mt-3 text-lg">They grow as you do. Change anything that doesn&apos;t fit your life, and it all goes in your diary.</p>
             {plan.source === "template" && <p className="mt-2 text-chalk-dim">This is a general starter plan, so make it yours.</p>}
             {plan.note && <p className="mt-4 rounded-lg bg-felt-raised p-4" role="note">{plan.note}</p>}
-            <div className="mt-6"><LegEditor legs={plan.legs} onChange={(legs) => setPlan({ ...plan, legs })} /></div>
+            <div className="mt-6"><StretchEditor legs={plan.legs} road={plan.road} dream={plan.title} months={months} onChange={(legs) => setPlan({ ...plan, legs })} /></div>
           </motion.div>
         )}
 
-        {step === 3 && (
+        {step === 4 && (
           <>
             <h1 className="text-6xl font-black">What do you win?</h1>
             <p className="mt-3 max-w-[60ch] text-lg text-chalk-dim">Pick things you&apos;ll genuinely look forward to. No one&apos;s judging.</p>
@@ -201,13 +231,13 @@ function Wizard({ onDone }: { onDone: () => void }) {
           </>
         )}
 
-        {step === 4 && plan && (
+        {step === 5 && plan && (
           <div className="mx-auto max-w-lg">
             <motion.div initial={{ y: 40, rotate: -2 }} animate={{ y: 0, rotate: 0 }} className="slip-paper torn">
               <div className="px-6 py-4">
                 <h1 className="text-5xl font-black">{plan.statement}</h1>
                 <ul className="mt-4">
-                  {plan.legs.map((l, i) => (
+                  {plan.legs.filter((l) => !l.phase).map((l, i) => (
                     <li key={i} className="perforated flex justify-between gap-4 py-3">
                       <span className="leading-tight font-bold">{l.title}</span>
                       <span className="shrink-0 text-right leading-tight text-slip-dim">{l.minutes} min<br />{l.days.length} {l.days.length === 1 ? "day" : "days"} a week</span>
@@ -226,6 +256,9 @@ function Wizard({ onDone }: { onDone: () => void }) {
             </motion.div>
             <p className="mt-6 mb-2 font-bold">Start</p>
             <Choice label="Start" value={startIn} onChange={setStartIn} options={[{ value: 0, label: "Today" }, { value: 1, label: "Tomorrow" }]} />
+            {firstDay && firstDay !== addDays(saved.today, startIn) && <p className="mt-2 text-chalk-dim">That&apos;s a rest day in your plan, so your first steps are on {formatDay(firstDay, { weekday: "long", day: "numeric", month: "long" })}.</p>}
+            <p className="mt-6 mb-2 font-bold">Daily alert</p>
+            <WakeUp />
           </div>
         )}
       </main>
@@ -242,7 +275,7 @@ function Wizard({ onDone }: { onDone: () => void }) {
 
       <footer className="sticky bottom-0 bg-turf pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <Button size="lg" className="w-full" disabled={!canGo} onClick={next}>{nextLabel}</Button>
-        {step === 3 && !canGo && <p className="mt-2 text-center text-chalk-dim">Set a daily and a weekly reward to carry on.</p>}
+        {step === 4 && !canGo && <p className="mt-2 text-center text-chalk-dim">Set a daily and a weekly reward to carry on.</p>}
       </footer>
     </div>
   );

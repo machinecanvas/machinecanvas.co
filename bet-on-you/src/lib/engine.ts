@@ -3,19 +3,26 @@
  * how the streak holds and how the price moves. No React, no storage, no clock.
  */
 import { addDays, diffDays, weekday } from "./dates";
-import type { DateKey, DayLeg, DayLog, Goal, Rewards, Rules, Tier, Voucher } from "./types";
+import { stretchOn } from "./road";
+import type { DateKey, DayLeg, DayLog, Goal, Leg, Rewards, Rules, Tier, Voucher } from "./types";
 
 export type Days = Record<DateKey, DayLog>;
 export type DayStatus = "won" | "part" | "miss" | "rest" | "open" | "upcoming";
 
 /* ---------- Building days ---------- */
 
+/** The steps for the stretch of road a goal is on that day. */
+export function legsOn(goal: Goal, date: DateKey): Leg[] {
+  const stretch = stretchOn(diffDays(goal.startsOn, date), goal.months ?? 12);
+  return goal.legs.filter((l) => l.phase === undefined || l.phase === stretch);
+}
+
 export function scheduledLegs(goals: Goal[], date: DateKey): DayLeg[] {
   const wd = weekday(date);
   return goals
     .filter((g) => !g.archived && g.startsOn <= date)
     .flatMap((g) =>
-      g.legs
+      legsOn(g, date)
         .filter((l) => l.days.includes(wd))
         .map(({ id, goalId, title, minutes, effort, tip, starter }) => ({
           legId: id, goalId, title, minutes, effort, tip, starter, doneAt: null,

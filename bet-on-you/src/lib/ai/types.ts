@@ -1,11 +1,19 @@
 import type { Leg } from "../types";
 
+/** Where they're starting from. */
+export type Level = "new" | "some" | "strong";
+
 export interface PlanRequest {
   goal: string;
   minutesPerDay: number;
   daysPerWeek: number;
   /** How long they're giving the whole dream. */
   months: number;
+  level: Level;
+  /** What they've already got going for them. May be blank. */
+  have: string;
+  /** What could get in the way. May be blank. */
+  hurdle: string;
 }
 
 export type PlannedLeg = Omit<Leg, "id" | "goalId">;
@@ -15,7 +23,10 @@ export interface GoalPlan {
   /** Present tense, first person. */
   statement: string;
   category: string;
+  /** Every step for the whole road, each marked with its stretch. */
   legs: PlannedLeg[];
+  /** What it takes to get there. */
+  needs: string[];
   /** One line per week, for the first four weeks. */
   milestones: string[];
   /** Three big stops between week four and the goal itself. */

@@ -31,12 +31,16 @@ export default function PlusPage() {
               <li key={p.id} className="rounded-xl bg-felt p-4 text-chalk">
                 <span className="font-bold">{p.name}</span>
                 <span className="block font-heading text-4xl leading-tight">{p.price}</span>
-                <span className="block text-sm">{p.per}. {p.note}.</span>
+                <span className="block text-sm">{p.note}</span>
               </li>
             ))}
           </ul>
         </section>
       </div>
+      <section className="panel mt-5 p-5">
+        <h2 className="text-3xl">AI Mentor <span className="ml-1 inline-block rounded-lg bg-pop px-2 py-0.5 align-middle font-sans text-sm font-bold">Coming later</span></h2>
+        <p className="mt-2 max-w-[60ch]">Someone to talk to when it gets hard. Switch it on and it listens, answers out loud and helps you through the task. An optional monthly extra with a free taster, and you&apos;ll never need it to use the rest.</p>
+      </section>
       <p className="mt-5 text-chalk-dim" role="note">Plus isn&apos;t on sale yet, and nothing is locked while we test. These prices could change.</p>
     </>
   );

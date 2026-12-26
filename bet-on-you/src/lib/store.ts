@@ -3,7 +3,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { appStorage, isApp } from "./native";
 import { buildPlan } from "./ai/mock-planner";
 import type { GoalPlan, PlannedLeg } from "./ai/types";
-import { toKey } from "./dates";
+import { addDays, toKey } from "./dates";
 import { demoState } from "./demo";
 import { accaFor, dayProgress, fillDays, rebuildDay, settleVouchers, type Days } from "./engine";
 import { activeRitual, advance, type Ritual } from "./ritual";
@@ -39,6 +39,8 @@ export interface GameData {
   hat: HatId | null;
   /** The highest level already celebrated. */
   levelSeen: number;
+  /** Days an AI plan was made, for the monthly limit. */
+  aiPlans: DateKey[];
 }
 
 interface GameState extends GameData {
@@ -60,6 +62,8 @@ interface GameState extends GameData {
   collect: (voucherId: string) => void;
   dismissWin: () => void;
   arm: (since: number | null) => void;
+  toggleNeed: (goalId: string, index: number) => void;
+  countAiPlan: () => void;
   seeMorning: () => void;
   open: () => void;
   startRitual: (intention: string, why: string) => void;
@@ -103,9 +107,15 @@ export const emptyGame = (): GameData => ({
   move: null,
   hat: null,
   levelSeen: 1,
+  aiPlans: [],
 });
 
 const newId = () => Math.random().toString(36).slice(2, 10);
+
+/** Each plan costs real money to write, so there's a fair limit. */
+export const AI_PLANS_A_MONTH = 5;
+export const aiPlansLeft = (s: Pick<GameData, "aiPlans">, today: DateKey) =>
+  Math.max(0, AI_PLANS_A_MONTH - s.aiPlans.filter((d) => d > addDays(today, -30)).length);
 
 /** Re-reads which rewards a day and its week have earned. */
 function settled(s: GameData, date: DateKey, today: DateKey): Voucher[] {
@@ -158,12 +168,13 @@ export const useGame = create<GameState>()(
           legs: plan.legs.map((l) => ({ ...l, id: newId(), goalId })),
           milestones: plan.milestones,
           road: plan.road,
+          needs: plan.needs.map((text) => ({ text, got: false })),
           months,
           archived: false,
         };
         const goals = [...base.goals, goal];
         const startDate = base.startDate && base.startDate < startsOn ? base.startDate : startsOn;
-        set({ ...base, settings: { ...get().settings, name }, goals, rewards, rules, startDate, isDemo: false, morningSeen: today, openedOn: today });
+        set({ ...base, settings: { ...get().settings, name }, aiPlans: get().aiPlans, goals, rewards, rules, startDate, isDemo: false, morningSeen: today, openedOn: today });
         if (startDate <= today) set((s) => ({ days: fillDays(s.days, goals, startDate, today) }));
         set((s) => withGoals(s, goals));
       },
@@ -209,6 +220,9 @@ export const useGame = create<GameState>()(
           vouchers: s.vouchers.map((v) => (v.id === voucherId && !v.claimedAt ? { ...v, claimedAt: Date.now() } : v)),
         })),
 
+      toggleNeed: (goalId, index) =>
+        set((s) => ({ goals: s.goals.map((g) => (g.id === goalId ? { ...g, needs: g.needs?.map((n, i) => (i === index ? { ...n, got: !n.got } : n)) } : g)) })),
+      countAiPlan: () => set((s) => ({ aiPlans: [...s.aiPlans.filter((d) => d > addDays(s.today, -30)), s.today] })),
       arm: (arming) => set({ arming }),
       dismissWin: () => set({ win: null }),
       open: () => set((s) => ({ openedOn: s.today })),
@@ -240,7 +254,7 @@ export const useGame = create<GameState>()(
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
       loadDemo: () => set((s) => {
         const demo = { ...emptyGame(), ...demoState(s.today) };
-        return { ...demo, levelSeen: levelFor(pointsFor(demo, s.today)).level, hat: "party", settings: { ...demo.settings, aiConsent: s.settings.aiConsent } };
+        return { ...demo, aiPlans: s.aiPlans, levelSeen: levelFor(pointsFor(demo, s.today)).level, hat: "party", settings: { ...demo.settings, aiConsent: s.settings.aiConsent } };
       }),
       reset: () => set({ ...emptyGame(), win: null }),
     }),
@@ -264,8 +278,8 @@ export const useGame = create<GameState>()(
       },
       // Loaded by hand in AppProvider, after the server-rendered page has hydrated.
       skipHydration: true,
-      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen }): GameData => ({
-        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen,
+      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen, aiPlans }): GameData => ({
+        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen, aiPlans,
       }),
     },
   ),

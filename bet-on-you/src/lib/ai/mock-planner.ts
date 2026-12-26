@@ -1,5 +1,6 @@
 import type { Effort } from "../types";
-import type { GoalPlan, Planner, PlannedLeg, PlanRequest } from "./types";
+import { STRETCHES } from "../road";
+import type { GoalPlan, Level, Planner, PlannedLeg, PlanRequest } from "./types";
 
 type Run = "all" | "odd" | "even";
 /** title, share of the time budget, effort, which sessions it runs on, tip, two-minute starter */
@@ -13,6 +14,9 @@ interface Playbook {
   milestones: [string, string, string, string];
   /** Three later stops, before the goal itself. */
   road: [string, string, string];
+  /** What the main step turns into on each later stretch. */
+  later: [string, string, string];
+  needs: string[];
 }
 
 const PLAYBOOKS: Playbook[] = [
@@ -28,6 +32,8 @@ const PLAYBOOKS: Playbook[] = [
     ],
     milestones: ["Spot the pattern", "Beat the usual trigger once a day", "Two easier days in a row", "A new normal for evenings"],
     road: ["A whole month mostly free of it", "Handling a hard week without it", "People notice the difference"],
+    later: ["Do your swap before the urge peaks", "Go somewhere that used to set you off, with a plan", "Help someone else, or enjoy the time you've won back"],
+    needs: ["One thing to do with your hands instead", "Someone you can text", "Your GP or a free support line, if it's more than a habit"],
   },
   {
     category: "Business",
@@ -41,6 +47,8 @@ const PLAYBOOKS: Playbook[] = [
     ],
     milestones: ["Talk to five people", "First thing live", "First yes", "Repeat what worked"],
     road: ["Money in from real customers", "Steady sales every month", "It pays for itself and for you"],
+    later: ["Sell to one person and ask what nearly stopped them", "Improve the one thing customers ask for most", "Build one thing that sells without you in the room"],
+    needs: ["A way to take payment", "A simple page that says what you sell", "A list of 20 people it could help", "Registration with HMRC, or your local tax office"],
   },
   {
     category: "Coding",
@@ -53,6 +61,8 @@ const PLAYBOOKS: Playbook[] = [
     ],
     milestones: ["Set up and first piece working", "Something you can click", "Fix the ugliest part", "Show it to someone"],
     road: ["A finished project online", "People using something you made", "A project you're proud to be known for"],
+    later: ["Add one feature someone asked for", "Rebuild one messy part properly", "Polish and share a piece of it"],
+    needs: ["A laptop and a free code editor", "A free GitHub account", "One course or guide, not five"],
   },
   {
     category: "Running",
@@ -66,6 +76,8 @@ const PLAYBOOKS: Playbook[] = [
     ],
     milestones: ["Finish every session, any pace", "Longer runs, same easy effort", "One non-stop stretch", "Test yourself, then rest"],
     road: ["Running three times a week without thinking", "Double the distance you started with", "Race distance in training"],
+    later: ["Run without stopping, a little further than last time", "Long easy run, or short fast repeats", "Race-pace practice"],
+    needs: ["Running shoes that fit", "Two or three safe routes", "An event booked in the diary", "A word with your GP, if you've been unwell or inactive"],
   },
   {
     category: "Fitness",
@@ -79,6 +91,8 @@ const PLAYBOOKS: Playbook[] = [
     ],
     milestones: ["Turn up for every session", "Add a rep or a minute", "Notice something feel easier", "Set your new baseline"],
     road: ["Training is part of your week", "Lifting or moving noticeably more", "Clothes, stairs and photos all agree"],
+    later: ["Strength session, adding a little weight or a rep", "Heavier strength session, long rests", "Strength session at your new best"],
+    needs: ["Somewhere to train, even a living room floor", "A notebook or app for your numbers", "A word with your GP, if you've been unwell or inactive"],
   },
   {
     category: "Language",
@@ -91,6 +105,8 @@ const PLAYBOOKS: Playbook[] = [
     ],
     milestones: ["Introduce yourself", "Order food and ask for things", "Talk about your week", "Hold a five-minute chat"],
     road: ["Everyday chats without a script", "Following films and jokes", "A whole day without English"],
+    later: ["Have a short chat with a real person", "Tell a story from your week, out loud", "Spend this block living in the language only"],
+    needs: ["One course or textbook", "Someone to talk to, online or nearby", "A show or podcast you like in the language"],
   },
   {
     category: "Study",
@@ -103,6 +119,8 @@ const PLAYBOOKS: Playbook[] = [
     ],
     milestones: ["Map every topic", "First pass of the hard half", "Timed practice", "Full mock"],
     road: ["Every topic covered once", "Past papers at the mark you need", "Calm and quick under exam conditions"],
+    later: ["Work the hardest topic on your list", "Timed past-paper questions", "Full paper under exam conditions"],
+    needs: ["The official syllabus", "Past papers with mark schemes", "The exam booked and paid for", "A quiet place to work"],
   },
   {
     category: "Writing",
@@ -115,6 +133,8 @@ const PLAYBOOKS: Playbook[] = [
     ],
     milestones: ["Find your daily word count", "Finish the first section", "Push through the messy middle", "Share a page"],
     road: ["A full first draft of the opening", "The whole rough draft", "Edited and read by people you trust"],
+    later: ["Push the draft forward, no looking back", "Finish the next full section", "Edit one section out loud"],
+    needs: ["A place to write you'll actually open", "An outline on one page", "Two honest readers"],
   },
   {
     category: "Money",
@@ -127,6 +147,8 @@ const PLAYBOOKS: Playbook[] = [
     ],
     milestones: ["See where it goes", "Cut one regular cost", "First savings marker", "Set it to automatic"],
     road: ["A proper cushion in the bank", "A quarter of the way there", "Over halfway, and it runs itself"],
+    later: ["Raise what you save, or cut one bigger cost", "Bring in a little extra this week", "Check you're on track and move the difference"],
+    needs: ["A list of everything you owe and own", "A separate savings account", "A target amount and a date", "Free advice from MoneyHelper or StepChange, if debt is a worry"],
   },
   {
     category: "Sleep",
@@ -139,6 +161,8 @@ const PLAYBOOKS: Playbook[] = [
     ],
     milestones: ["Same wake-up time", "Calmer last hour", "Fewer snoozes", "Feels automatic"],
     road: ["A full month of steady nights", "Good sleep even in a busy week", "Waking before the alarm"],
+    later: ["Same lights-out time, even tonight", "Protect the last hour from work and screens", "Keep the routine through a busy day"],
+    needs: ["A dark, cool room", "An alarm that isn't your phone", "Your GP, if you've slept badly for months"],
   },
   {
     category: "Music",
@@ -151,6 +175,8 @@ const PLAYBOOKS: Playbook[] = [
     ],
     milestones: ["Pick one piece", "Hands know the shapes", "Up to tempo", "Play it for someone"],
     road: ["Three pieces from memory", "Playing with or for other people", "A full set you love"],
+    later: ["Learn the next section by heart", "Play along with others or a backing track", "Run the full set without stopping"],
+    needs: ["An instrument you can reach in ten seconds", "A tuner and metronome app", "A teacher or one good course"],
   },
   {
     category: "Home",
@@ -163,6 +189,8 @@ const PLAYBOOKS: Playbook[] = [
     ],
     milestones: ["Quick wins", "The room you avoid", "Everything has a place", "Keep it ticking over"],
     road: ["Every room sorted once", "A weekly routine that holds", "The big project finished"],
+    later: ["Finish one room, corner by corner", "Do one job on the big project", "Finishing touches on the big project"],
+    needs: ["Bin bags and three boxes: keep, sell, give", "A list of every room", "A budget for the big project"],
   },
 ];
 
@@ -176,6 +204,8 @@ const GENERIC: Omit<Playbook, "match"> = {
   ],
   milestones: ["Get moving", "Find your rhythm", "Tackle the hard part", "Look back and raise the bar"],
   road: ["The basics are second nature", "Halfway, with proof to show for it", "The hardest part is behind you"],
+  later: ["Do the next hard piece, phone away", "Work on the part you've been avoiding", "Finish one piece completely"],
+  needs: ["A clear picture of what done looks like", "Someone who's already done it to ask", "A rough budget", "A place and time that's yours"],
 };
 
 /** Session days by days per week, spaced so hard days get room to recover. */
@@ -213,26 +243,37 @@ export function safetyNote(goal: string): string | null {
   return null;
 }
 
-export function buildPlan({ goal, minutesPerDay, daysPerWeek }: Omit<PlanRequest, "months">): GoalPlan {
+/** How much of their time to use on each stretch, so nobody starts flat out. */
+const BUILD_UP: Record<Level, number[]> = { new: [0.6, 0.8, 1, 1], some: [0.8, 0.9, 1, 1], strong: [1, 1, 1, 1] };
+
+export function buildPlan({ goal, minutesPerDay, daysPerWeek, level = "new" }: Pick<PlanRequest, "goal" | "minutesPerDay" | "daysPerWeek"> & { level?: Level }): GoalPlan {
   const book = PLAYBOOKS.find((p) => p.match.test(goal)) ?? GENERIC;
   const sessions = sessionDays(daysPerWeek);
   // Five minutes is the smallest leg, so a short budget gets fewer legs.
-  const room = Math.max(2, Math.floor(minutesPerDay / 5));
+  const rows = book.legs.slice(0, Math.max(2, Math.floor(minutesPerDay / 5)));
+  const main = rows.reduce((a, b) => (b[1] > a[1] ? b : a));
 
-  const legs: PlannedLeg[] = book.legs.slice(0, room).map(([title, portion, effort, run, tip, starter]) => ({
-    title,
-    minutes: Math.max(5, Math.round((portion * minutesPerDay) / 5) * 5),
-    effort,
-    days: sessions.filter((_, i) => run === "all" || (run === "odd") === (i % 2 === 0)),
-    tip,
-    starter,
-  }));
+  const legs: PlannedLeg[] = STRETCHES.flatMap((phase) =>
+    rows.map((row) => {
+      const [title, portion, effort, run, tip, starter] = row;
+      return {
+        title: phase && row === main ? book.later[phase - 1] : title,
+        minutes: Math.max(5, Math.round((portion * minutesPerDay * BUILD_UP[level][phase]) / 5) * 5),
+        effort,
+        days: sessions.filter((_, i) => run === "all" || (run === "odd") === (i % 2 === 0)),
+        tip,
+        starter,
+        phase,
+      };
+    }),
+  );
 
   return {
     title: tidyTitle(goal),
     statement: book.statement,
     category: book.category,
     legs,
+    needs: [...book.needs],
     milestones: [...book.milestones],
     road: [...book.road],
     note: safetyNote(goal),

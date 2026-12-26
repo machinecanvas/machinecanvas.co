@@ -8,13 +8,13 @@ export function AiPermission({ open, onAnswer, onClose }: { open: boolean; onAns
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="p-6">
-        <DialogTitle className="pr-10 text-4xl">Let Claude write your steps?</DialogTitle>
+        <DialogTitle className="pr-10 text-4xl">Let Claude write your plan?</DialogTitle>
         <DialogDescription className="text-base text-chalk">
           Claude is an AI made by Anthropic, a separate company. If you say yes, we send it:
         </DialogDescription>
         <ul className="list-disc space-y-1 pl-5">
-          <li>your goal, the time and days you can give, and how long you&apos;re giving it, to write your steps</li>
-          <li>your &quot;I am&quot; line and the task you&apos;re on, to coach you when you go live</li>
+          <li>your goal and your answers to the quick questions</li>
+          <li>the time and days you can give, and how long you&apos;re giving it</li>
         </ul>
         <p>Your name, rewards and history are never sent, and Anthropic may keep what is sent for 30 days. If you say no, you get our built-in steps and nothing is sent. You can change this in Settings.</p>
         <div className="grid gap-2">

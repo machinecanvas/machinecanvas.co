@@ -9,7 +9,7 @@ import type { Reward } from "@/lib/types";
 import { useGameView } from "@/lib/use-game-view";
 import { cn } from "@/lib/utils";
 
-const CELL: Record<DayStatus, { label: string; className: string }> = {
+export const CELL: Record<DayStatus, { label: string; className: string }> = {
   won: { label: "landed", className: "bg-steel" },
   part: { label: "part-landed", className: "bg-ice" },
   miss: { label: "missed", className: "bg-felt-raised text-chalk-dim" },

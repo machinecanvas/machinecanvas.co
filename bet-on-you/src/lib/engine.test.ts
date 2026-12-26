@@ -10,7 +10,7 @@ import { advance, freezeProgress, FREEZE_MS, type Ritual } from "./ritual";
 import { plannedAlerts } from "./alerts";
 import { widgetDays } from "./widget";
 import { levelFor, pointsFor } from "./points";
-import { emptyGame } from "./store";
+import { aiPlansLeft, emptyGame } from "./store";
 import { cheer, greeting } from "./cheer";
 import type { DayLog, Goal, Rewards, Rules, Voucher } from "./types";
 
@@ -170,16 +170,39 @@ describe("mock planner", () => {
     for (const goal of ["run a 5k", "gym", "learn spanish", "quit vaping", "xyz"]) {
       for (const minutesPerDay of [15, 30, 45, 60, 90]) {
         for (const daysPerWeek of [3, 4, 5, 6, 7]) {
-          const { legs } = buildPlan({ goal, minutesPerDay, daysPerWeek });
+          const plan = buildPlan({ goal, minutesPerDay, daysPerWeek });
+          for (const p of [0, 1, 2, 3]) {
+          const legs = plan.legs.filter((l) => l.phase === p);
           const active = new Set(legs.flatMap((l) => l.days));
           expect(active.size).toBe(daysPerWeek);
           for (const d of active) {
             const total = legs.filter((l) => l.days.includes(d)).reduce((n, l) => n + l.minutes, 0);
             expect(total).toBeLessThanOrEqual(minutesPerDay + 10);
           }
+          }
         }
       }
     }
+  });
+  it("builds up gently for a beginner and changes the main step each stretch", () => {
+    const { legs, needs } = buildPlan({ goal: "run a marathon", minutesPerDay: 60, daysPerWeek: 5, level: "new" });
+    const sum = (p: number) => legs.filter((l) => l.phase === p).reduce((n, l) => n + l.minutes, 0);
+    expect(sum(0)).toBeLessThan(sum(3));
+    expect(new Set([0, 1, 2, 3].map((p) => legs.find((l) => l.phase === p)!.title)).size).toBe(4);
+    expect(needs.length).toBeGreaterThan(1);
+  });
+  it("puts each stretch's steps on the right days, and keeps older goals running", () => {
+    const at = (id: string, phase?: number) => ({ id, goalId: "g", title: id, minutes: 5, effort: 1 as const, days: [0, 1, 2, 3, 4, 5, 6], tip: "", starter: "", phase });
+    const goal = { id: "g", title: "G", raw: "g", statement: "I am", category: "x", startsOn: START, months: 12, milestones: [], archived: false, legs: [at("a", 0), at("b", 1), at("d", 3), at("always")] };
+    const on = (n: number) => scheduledLegs([goal], addDays(START, n)).map((l) => l.legId);
+    expect(on(0)).toEqual(["a", "always"]);
+    expect(on(92)).toEqual(["b", "always"]);
+    expect(on(5000)).toEqual(["d", "always"]);
+  });
+  it("limits AI plans to five in thirty days", () => {
+    const today = "2026-03-31";
+    expect(aiPlansLeft({ aiPlans: [today, today, "2026-03-20", "2026-01-01"] }, today)).toBe(2);
+    expect(aiPlansLeft({ aiPlans: Array(9).fill(today) }, today)).toBe(0);
   });
   it("tidies the goal into a title", () => {
     expect(tidyTitle("  I want to   run a 5k. ")).toBe("Run a 5k");

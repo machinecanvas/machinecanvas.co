@@ -11,11 +11,11 @@ const MISSED = [2, 1, 0, 2, 0, 3, 0, 0, 1, 0, 0];
 export function demoState(today: DateKey): Partial<GameData> {
   const startDate = addDays(today, -MISSED.length);
   const raw = "I want to run a 5k without stopping";
-  const plan = buildPlan({ goal: raw, minutesPerDay: 45, daysPerWeek: 7 });
+  const plan = buildPlan({ goal: raw, minutesPerDay: 45, daysPerWeek: 7, level: "strong" });
   const goals: Goal[] = [{
     id: "demo", title: plan.title, raw, statement: plan.statement, category: plan.category, startsOn: startDate,
     legs: plan.legs.map((l, i) => ({ ...l, id: `demo-${i}`, goalId: "demo" })),
-    milestones: plan.milestones, road: plan.road, months: 3, archived: false,
+    milestones: plan.milestones, road: plan.road, needs: plan.needs.map((text, i) => ({ text, got: i < 2 })), months: 3, archived: false,
   }];
   const rewards: Rewards = {
     daily: { name: "An hour of gaming", icon: "game" },

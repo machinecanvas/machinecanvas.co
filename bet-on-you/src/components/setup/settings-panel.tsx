@@ -10,16 +10,18 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { aiAvailable, isApp } from "@/lib/native";
 import { useGame } from "@/lib/store";
+import { legsOn } from "@/lib/engine";
 import type { Goal } from "@/lib/types";
 import { useGameView } from "@/lib/use-game-view";
 import { CoachStyle, WakeUp } from "./about-you";
-import { LegEditor, legsAreValid, type DraftLeg } from "./leg-editor";
+import { StretchEditor } from "./stretch-editor";
+import { legsAreValid, type DraftLeg } from "./leg-editor";
 import { RewardEditor, rewardsAreValid } from "./reward-editor";
 
 export function SettingsPanel() {
   const router = useRouter();
   const { settings, rewards: savedRewards, rules: savedRules, saveRewards, archiveGoal, updateSettings, reset } = useGame();
-  const { active } = useGameView();
+  const { active, today } = useGameView();
   const [editing, setEditing] = useState<Goal | null>(null);
   const [confirm, setConfirm] = useState<{ title: string; body: string; action: string; run: () => void } | null>(null);
 
@@ -36,7 +38,7 @@ export function SettingsPanel() {
         <ul className="mt-3 grid gap-3">
           {active.map((g) => (
             <li key={g.id} className="flex flex-wrap items-center gap-3 panel p-4">
-              <span className="min-w-40 flex-1 text-lg leading-tight font-bold">{g.statement}<span className="block font-normal text-chalk-dim">{g.title}, {g.legs.length} {g.legs.length === 1 ? "leg" : "legs"}</span></span>
+              <span className="min-w-40 flex-1 text-lg leading-tight font-bold">{g.statement}<span className="block font-normal text-chalk-dim">{g.title}, {legsOn(g, today).length} {legsOn(g, today).length === 1 ? "leg" : "legs"} on the go</span></span>
               <Button variant="outline" onClick={() => setEditing(g)}>Edit goal</Button>
               <Button variant="ghost" onClick={() => setConfirm({ title: `Settle "${g.title}"?`, body: "Its legs stop appearing. Your history and payouts stay.", action: "Settle goal", run: () => archiveGoal(g.id) })}>Settle</Button>
             </li>
@@ -73,17 +75,17 @@ export function SettingsPanel() {
 
       <section>
         <h2 className="text-3xl">Free and Plus</h2>
-        <p className="mt-2 text-chalk-dim">One dream is free, for good. Plus will cost about as much as a coffee.</p>
+        <p className="mt-2 text-chalk-dim">One dream is free, for good. Plus is for more dreams, and you can pay once instead of subscribing.</p>
         <Link href="/plus" className={buttonVariants({ variant: "outline", className: "mt-3" })}>See what&apos;s in each</Link>
       </section>
 
       <section>
         <h2 className="text-3xl">Your data</h2>
-        <p className="mt-2 text-chalk-dim">Everything is saved on this device only.{aiAvailable() && " If you allow it, Claude also gets the goal or task it needs to help you."}</p>
+        <p className="mt-2 text-chalk-dim">Everything is saved on this device only.{aiAvailable() && " If you allow it, Claude also gets what it needs to write your plan."}</p>
         {aiAvailable() && (
           <div className="mt-3 panel p-4">
-            <Label htmlFor="ai" className="flex min-h-11 items-center gap-3 text-base font-bold"><Switch id="ai" checked={settings.aiConsent === true} onCheckedChange={(on) => updateSettings({ aiConsent: on })} /> Let Claude write my steps and coach me</Label>
-            <p className="mt-1 text-sm text-chalk-dim">Sends Anthropic your goal, free time, how long you&apos;re giving it, &quot;I am&quot; line and current task. Never your name, rewards, evidence or history. Anthropic may keep it for 30 days.</p>
+            <Label htmlFor="ai" className="flex min-h-11 items-center gap-3 text-base font-bold"><Switch id="ai" checked={settings.aiConsent === true} onCheckedChange={(on) => updateSettings({ aiConsent: on })} /> Let Claude write my plans</Label>
+            <p className="mt-1 text-sm text-chalk-dim">Sends Anthropic your goal, your answers to the quick questions, and the time you can give, only when you tap Make my plan. Never your name, rewards, evidence or history. Anthropic may keep it for 30 days.</p>
           </div>
         )}
         <Button variant="destructive" className="mt-3" onClick={() => setConfirm({ title: "Clear everything?", body: "This deletes your goals, history, streak, payouts and evidence from this device. It can't be undone.", action: "Clear everything", run: () => { reset(); router.push("/"); } })}>Clear everything</Button>
@@ -119,7 +121,7 @@ function EditLegs({ goal, onClose }: { goal: Goal; onClose: () => void }) {
           <Label htmlFor="edit-statement" className="mb-2 block text-base font-bold">Say it like it&apos;s already true</Label>
           <Input id="edit-statement" value={statement} maxLength={80} onChange={(e) => setStatement(e.target.value)} className="bg-felt" />
         </div>
-        <LegEditor legs={legs} onChange={setLegs} />
+        <StretchEditor legs={legs} road={goal.road ?? []} dream={goal.title} months={goal.months ?? 12} onChange={setLegs} />
         <Button size="lg" disabled={!legsAreValid(legs) || statement.trim().length < 3} onClick={() => { updateStatement(goal.id, statement.trim()); updateLegs(goal.id, legs); onClose(); }}>Save goal</Button>
       </DialogContent>
     </Dialog>
