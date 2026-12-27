@@ -34,7 +34,7 @@ export function LevelUp() {
           </motion.div>
           <DialogTitle className="mt-4 text-6xl">Level {level.level}!</DialogTitle>
           <DialogDescription className="mt-2 text-xl text-chalk">
-            You&apos;re a <b>{level.title}</b> now.{hat && <> You won the <b>{hat.name.toLowerCase()}</b> for Drip.</>}
+            You&apos;re {/^[AEIOU]/.test(level.title) ? "an" : "a"} <b>{level.title}</b> now.{hat && <> You won the <b>{hat.name.toLowerCase()}</b> for Drip.</>}
           </DialogDescription>
           <div className="mt-6 grid gap-3">
             {hat ? (

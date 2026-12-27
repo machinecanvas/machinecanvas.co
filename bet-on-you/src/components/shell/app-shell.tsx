@@ -28,7 +28,7 @@ export function Wordmark() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const isDemo = useGame((s) => s.isDemo);
-  const { today, active, ready, streak, price } = useGameView();
+  const { today, active, ready, streak, odds } = useGameView();
 
   if (!today) return <div className="grid min-h-[calc(100dvh-env(safe-area-inset-top))] place-items-center" role="status" aria-label="Loading"><Wordmark /></div>;
   if (path === "/setup") return children;
@@ -54,9 +54,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Flame streak={streak} className="size-5" />
               <span className="figures text-2xl">{streak}</span>
             </Link>
-            <Link href="/form" className="flex h-10 items-center rounded-lg bg-slip-shade px-2.5" aria-label={`Your price is ${price.label}`}>
-              <span className="figures text-2xl text-steel">{price.label}</span>
-            </Link>
+            {odds[0] && (
+              <Link href="/form" className="flex h-10 items-center rounded-lg bg-slip-shade px-2.5" aria-label={`Your odds are ${odds[0].price.label}`}>
+                <span className="figures text-2xl text-steel">{odds[0].price.label}</span>
+              </Link>
+            )}
             <Link href="/settings" className="grid size-10 place-items-center rounded-lg lg:hidden" aria-label="Settings"><Settings className="size-5" /></Link>
           </div>
         </header>

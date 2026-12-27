@@ -22,7 +22,7 @@ Then open http://localhost:3000. "See a demo" on the first screen loads eleven d
 | Week | Seven days from your first bet, not Monday to Sunday. Rest days lower the target |
 | Streak | Landed days in a row. Rest and part-landed days hold it, a miss ends it |
 | Form | Recency-weighted completion over 21 days, plus a small streak bonus. An unfinished today never lowers it |
-| Price | Form mapped onto traditional odds. It's a game score, not a forecast |
+| Odds | One price per goal (`src/lib/odds.ts`). Five taps at setup set the opening price, between 25/1 and 3/1. After that it moves with form, and with the share of the whole road's steps really done, which counts most near the end. Nobody becomes the favourite on form alone. It's a game score, not a forecast |
 
 Unticking a leg takes back an uncollected reward. Collected ones are final.
 

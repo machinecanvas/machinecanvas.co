@@ -18,8 +18,10 @@ import type { GoalPlan, Level } from "@/lib/ai/types";
 import { addDays, formatDay, weekday } from "@/lib/dates";
 import { AI_PLANS_A_MONTH, aiPlansLeft, emptyGame, useGame } from "@/lib/store";
 import type { Rewards, Rules } from "@/lib/types";
+import { NO_ANSWERS, ODDS_QUESTIONS, openingChance, priceFor, type OddsAnswers } from "@/lib/odds";
 import { HORIZONS, hoursBy } from "@/lib/road";
 import { cn } from "@/lib/utils";
+import { Flaps } from "@/components/board/price-board";
 import { Road } from "@/components/board/road";
 import { CoachStyle, WakeUp } from "./about-you";
 import { AiPermission } from "./ai-permission";
@@ -29,7 +31,7 @@ import { useDictation } from "./use-dictation";
 import { RewardEditor, rewardsAreValid } from "./reward-editor";
 
 const EXAMPLES = ["Run a marathon", "Run my own business full time", "Buy my first home", "Speak fluent Spanish"];
-const STEPS = ["You", "Your dream", "Quick questions", "Your plan", "Your rewards", "Place it"];
+const STEPS = ["You", "Your dream", "Your odds", "Your plan", "Your rewards", "Place it"];
 /** Long enough to read as work being done, short enough not to drag. */
 const COMPILE_MS = 1100;
 const LEVELS: { value: Level; label: string }[] = [{ value: "new", label: "Total beginner" }, { value: "some", label: "I've done a bit" }, { value: "strong", label: "Already good at it" }];
@@ -55,6 +57,9 @@ function Wizard({ onDone }: { onDone: () => void }) {
   const [daysPerWeek, setDaysPerWeek] = useState(5);
   const [months, setMonths] = useState(12);
   const [level, setLevel] = useState<Level>("new");
+  const [answers, setAnswers] = useState<OddsAnswers>(NO_ANSWERS);
+  const opening = openingChance(answers, level, (minutes * daysPerWeek) / 60);
+  const price = priceFor(opening);
   const [have, setHave] = useState("");
   const [hurdle, setHurdle] = useState("");
   const [plan, setPlan] = useState<GoalPlan | null>(null);
@@ -111,7 +116,7 @@ function Wizard({ onDone }: { onDone: () => void }) {
 
   const place = () => {
     if (!plan) return;
-    saved.placeGoal(name.trim(), { ...plan, statement: plan.statement.trim() }, goal.trim(), months, addDays(saved.today, startIn), rewards, rules);
+    saved.placeGoal(name.trim(), { ...plan, statement: plan.statement.trim() }, goal.trim(), months, opening, addDays(saved.today, startIn), rewards, rules);
     router.push("/");
     onDone();
   };
@@ -184,10 +189,20 @@ function Wizard({ onDone }: { onDone: () => void }) {
         {step === 2 && (
           <>
             <Drip mood="happy" className="float-right w-24 sm:w-32" />
-            <h1 className="text-6xl sm:text-7xl">Three quick questions</h1>
-            <p className="mt-3 max-w-[60ch] text-lg text-chalk-dim">So the plan fits you, not just anyone.</p>
-            <p className="clear-both mt-8 mb-2 font-bold">Where are you starting from?</p>
+            <h1 className="text-6xl sm:text-7xl">What are the odds?</h1>
+            <p className="mt-3 max-w-[60ch] text-lg text-chalk-dim">Be honest. Your answers set your opening odds, then your steps move them.</p>
+            <div className="sticky top-[calc(env(safe-area-inset-top)+0.5rem)] z-10 clear-both mt-6 flex items-center justify-between gap-3 rounded-xl bg-slip px-4 py-3 text-slip-ink" role="status" aria-label="Your opening odds">
+              <p className="leading-tight"><span className="block text-slip-dim">You&apos;d open at</span><b className="font-heading text-2xl font-normal">{price.standing}</b></p>
+              <Flaps price={price} small />
+            </div>
+            <p className="mt-8 mb-2 font-bold">Where are you starting from?</p>
             <Choice label="Starting from" value={level} onChange={setLevel} options={LEVELS} />
+            {(Object.keys(ODDS_QUESTIONS) as (keyof OddsAnswers)[]).map((k) => (
+              <div key={k} className="mt-8">
+                <p className="mb-2 font-bold">{ODDS_QUESTIONS[k].ask}</p>
+                <Choice<string> label={ODDS_QUESTIONS[k].ask} value={answers[k]} onChange={(v) => setAnswers({ ...answers, [k]: v })} options={ODDS_QUESTIONS[k].options} />
+              </div>
+            ))}
             <Label htmlFor="have" className="mt-8 mb-2 block text-base font-bold">What have you already got going for you?</Label>
             <Textarea id="have" value={have} maxLength={200} onChange={(e) => setHave(e.target.value)} placeholder="Kit, savings, skills, people who'd help" className="bg-felt" />
             <Label htmlFor="hurdle" className="mt-8 mb-2 block text-base font-bold">What could get in the way?</Label>
@@ -244,6 +259,7 @@ function Wizard({ onDone }: { onDone: () => void }) {
                     </li>
                   ))}
                 </ul>
+                <p className="perforated flex items-end justify-between gap-4 py-3"><span className="font-bold">Your opening odds</span><span className="figures text-4xl leading-none text-steel">{price.label}</span></p>
                 <dl className="perforated space-y-3 pt-4">
                   {([["Each day you land", rewards.daily], ["Each week you land", rewards.weekly]] as const).map(([label, r]) => (
                     <div key={label} className="flex items-center gap-3">

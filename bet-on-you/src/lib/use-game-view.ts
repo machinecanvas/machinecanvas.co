@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { addDays } from "./dates";
-import { accaFor, bestStreak, currentStreak, dayProgress, dayStatus, formRating, priceFor } from "./engine";
+import { accaFor, bestStreak, currentStreak, dayProgress, dayStatus, formRating } from "./engine";
+import { oddsFor } from "./odds";
 import { levelFor, pointsFor } from "./points";
 import { useGame } from "./store";
 
@@ -12,10 +12,7 @@ export function useGameView() {
   return useMemo(() => {
     const active = goals.filter((g) => !g.archived);
     const form = formRating(days, rules, today, today);
-    const price = priceFor(form);
-    // Compared with last night's close, so it moves as today's legs land.
-    const y = addDays(today || "2026-01-01", -1);
-    const yesterdayPrice = days[y] ? priceFor(formRating(days, rules, y, y)) : priceFor(35);
+    const odds = today ? active.map((g) => oddsFor(g, days, rules, today)) : [];
     const points = pointsFor({ days, rules, rituals, daydreams, signs }, today);
     return {
       points,
@@ -31,8 +28,8 @@ export function useGameView() {
       best: bestStreak(days, rules, today),
       landed: Object.keys(days).filter((d) => dayStatus(days[d], rules, d, today) === "won").length,
       form,
-      price,
-      yesterdayPrice,
+      /** One price per goal, in the order they were placed. */
+      odds,
       ready: vouchers.filter((v) => !v.claimedAt),
     };
   }, [goals, days, rules, rewards, vouchers, startDate, today, rituals, daydreams, signs]);

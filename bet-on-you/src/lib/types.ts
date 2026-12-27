@@ -36,6 +36,8 @@ export interface Goal {
   needs?: { text: string; got: boolean }[];
   /** How long they've given it. */
   months?: number;
+  /** The chance their answers gave them on day one, from 0 to 1. */
+  opening?: number;
   archived: boolean;
 }
 

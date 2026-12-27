@@ -52,7 +52,7 @@ interface GameState extends GameData {
   arming: number | null;
 
   sync: () => void;
-  placeGoal: (name: string, plan: GoalPlan, raw: string, months: number, startsOn: DateKey, rewards: Rewards, rules: Rules) => void;
+  placeGoal: (name: string, plan: GoalPlan, raw: string, months: number, opening: number, startsOn: DateKey, rewards: Rewards, rules: Rules) => void;
   updateStatement: (goalId: string, statement: string) => void;
   updateLegs: (goalId: string, legs: (PlannedLeg & { id?: string })[]) => void;
   archiveGoal: (goalId: string) => void;
@@ -153,7 +153,7 @@ export const useGame = create<GameState>()(
         }
       },
 
-      placeGoal: (name, plan, raw, months, startsOn, rewards, rules) => {
+      placeGoal: (name, plan, raw, months, opening, startsOn, rewards, rules) => {
         // Placing your own goal clears the demo out of the way first.
         const base = get().isDemo ? emptyGame() : get();
         const { today } = get();
@@ -168,6 +168,7 @@ export const useGame = create<GameState>()(
           legs: plan.legs.map((l) => ({ ...l, id: newId(), goalId })),
           milestones: plan.milestones,
           road: plan.road,
+          opening,
           needs: plan.needs.map((text) => ({ text, got: false })),
           months,
           archived: false,

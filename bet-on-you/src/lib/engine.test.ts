@@ -4,7 +4,7 @@ import { rewardClash } from "./ai/reward-check";
 import { addDays, diffDays, weekday } from "./dates";
 import { demoState } from "./demo";
 import {
-  accaFor, currentStreak, dayProgress, dayStatus, fillDays, formRating, OPENING_PRICE, priceFor, rebuildDay, scheduledLegs, settleVouchers, type Days,
+  accaFor, currentStreak, dayProgress, dayStatus, fillDays, formRating, rebuildDay, scheduledLegs, settleVouchers, type Days,
 } from "./engine";
 import { advance, freezeProgress, FREEZE_MS, type Ritual } from "./ritual";
 import { plannedAlerts } from "./alerts";
@@ -82,15 +82,12 @@ describe("streak", () => {
   });
 });
 
-describe("form and price", () => {
+describe("form", () => {
   const t = addDays(START, 6);
-  it("opens at the prior and shortens with consistency", () => {
-    expect(priceFor(formRating({}, rules, START, START))).toEqual(OPENING_PRICE);
-    const good = formRating(run(4, 4, 4, 4, 4, 4, 4), rules, t, t);
-    const poor = formRating(run(0, 1, 0, 0, 1, 0, 0), rules, t, t);
-    expect(good).toBeGreaterThan(75);
-    expect(poor).toBeLessThan(25);
-    expect(priceFor(good).rung).toBeGreaterThan(priceFor(poor).rung);
+  it("opens at the usual mark and rises with consistency", () => {
+    expect(formRating({}, rules, START, START)).toBe(35);
+    expect(formRating(run(4, 4, 4, 4, 4, 4, 4), rules, t, t)).toBeGreaterThan(75);
+    expect(formRating(run(0, 1, 0, 0, 1, 0, 0), rules, t, t)).toBeLessThan(25);
   });
   it("never drops because today is unfinished, and every leg helps", () => {
     const scores = [0, 1, 2, 3, 4].map((n) => formRating(run(4, 4, 2, 4, 1, 4, n), rules, t, t));
@@ -98,10 +95,6 @@ describe("form and price", () => {
     expect(scores[0]).toBeGreaterThanOrEqual(before - 3);
     expect([...scores].sort((a, b) => a - b)).toEqual(scores);
     expect(scores[4]).toBeGreaterThan(scores[0]);
-  });
-  it("stays on the ladder at both ends", () => {
-    expect(priceFor(0).implied).toBeGreaterThan(5);
-    expect(priceFor(100).implied).toBeLessThan(95);
   });
 });
 

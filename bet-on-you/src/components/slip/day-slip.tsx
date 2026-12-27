@@ -19,7 +19,7 @@ import { Stamp } from "./stamp";
 
 /** Today's bet. Every leg is a tap; everything else reacts to it. */
 export function DaySlip() {
-  const { today, log, progress: p, active, rewards, price } = useGameView();
+  const { today, log, progress: p, active, rewards, odds } = useGameView();
   const { toggleLeg, placeSlip } = useGame.getState();
   const hat = useGame((s) => s.hat);
   /** The step just finished, for its little burst. */
@@ -94,7 +94,7 @@ export function DaySlip() {
           <div className="mt-4"><Track done={p.done} total={p.total} need={p.need} cashoutNeed={rewards.cashout.name ? p.cashoutNeed : null} /></div>
           <dl className="mt-4 grid grid-cols-[auto_auto_1fr] gap-x-6">
             <Total label="Stake">{p.minutes} min</Total>
-            <Total label="Price">{price.label}</Total>
+            {odds.length === 1 ? <Total label="Your odds">{odds[0].price.label}</Total> : <span />}
             <Total label="Returns" className="text-right">{rewards.daily.name}</Total>
           </dl>
           <div className="mt-4 empty:hidden">

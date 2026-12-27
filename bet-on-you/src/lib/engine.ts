@@ -1,6 +1,6 @@
 /**
  * The rules of the game, as pure functions: what lands a day, what pays out,
- * how the streak holds and how the price moves. No React, no storage, no clock.
+ * how the streak holds and how form is rated. No React, no storage, no clock.
  */
 import { addDays, diffDays, weekday } from "./dates";
 import { stretchOn } from "./road";
@@ -118,7 +118,7 @@ export function bestStreak(days: Days, rules: Rules, today: DateKey): number {
   return best;
 }
 
-/* ---------- Form and price ---------- */
+/* ---------- Form ---------- */
 
 const FORM_WINDOW = 21;
 const FORM_DECAY = 0.88;
@@ -149,33 +149,6 @@ export function formRating(days: Days, rules: Rules, asOf: DateKey, today: DateK
   const bonus = (Math.min(currentStreak(days, rules, asOf), 14) / 14) * 0.08;
   return Math.round(Math.min(1, base + bonus) * 100);
 }
-
-const LADDER: [number, number][] = [
-  [10, 1], [8, 1], [6, 1], [5, 1], [4, 1], [7, 2], [3, 1], [5, 2], [9, 4], [2, 1], [7, 4], [13, 8],
-  [6, 4], [11, 8], [5, 4], [11, 10], [1, 1], [10, 11], [4, 5], [8, 11], [4, 6], [4, 7], [1, 2],
-  [4, 9], [2, 5], [4, 11], [1, 3], [2, 7], [1, 4], [1, 5], [1, 6], [1, 8], [1, 10],
-];
-
-export interface Price {
-  label: string;
-  /** Position on the ladder. Higher means shorter odds. */
-  rung: number;
-  /** The chance the price implies, in percent. */
-  implied: number;
-}
-
-export function priceFor(form: number): Price {
-  const target = 0.1 + 0.82 * (form / 100);
-  let rung = 0;
-  LADDER.forEach(([a, b], i) => {
-    const [x, y] = LADDER[rung];
-    if (Math.abs(b / (a + b) - target) < Math.abs(y / (x + y) - target)) rung = i;
-  });
-  const [a, b] = LADDER[rung];
-  return { label: a === b ? "EVS" : `${a}/${b}`, rung, implied: Math.round((b / (a + b)) * 100) };
-}
-
-export const OPENING_PRICE = priceFor(PRIOR.score * 100);
 
 /* ---------- Weekly accumulator ---------- */
 

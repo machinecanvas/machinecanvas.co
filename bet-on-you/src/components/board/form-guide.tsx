@@ -2,7 +2,7 @@
 
 import { Flame } from "@/components/flame";
 import { formatDay } from "@/lib/dates";
-import { dayProgress, dayStatus, formRating, OPENING_PRICE, priceFor, type DayStatus } from "@/lib/engine";
+import { dayProgress, dayStatus, type DayStatus } from "@/lib/engine";
 import { useGame } from "@/lib/store";
 import { useGameView } from "@/lib/use-game-view";
 import { cn } from "@/lib/utils";
@@ -16,18 +16,19 @@ const MARK: Partial<Record<DayStatus, [letter: string, word: string, className: 
 };
 
 const verdict = (form: number) =>
-  form >= 85 ? "Red-hot favourite" : form >= 70 ? "In serious form" : form >= 50 ? "Finding your feet" : form >= 30 ? "Everything to play for" : "Due a good day";
+  form >= 85 ? "On fire" : form >= 70 ? "In serious form" : form >= 50 ? "Finding your feet" : form >= 30 ? "Everything to play for" : "Due a good day";
 
 export function FormGuide() {
-  const { days, rules, startDate } = useGame();
-  const { today, form, streak, best } = useGameView();
+  const { days, rules } = useGame();
+  const { today, form, streak, best, odds } = useGameView();
   const played = Object.keys(days).filter((d) => d <= today).sort();
   const recent = played.slice(-28);
   const history = played.slice(-7).reverse();
+  const main = odds[0];
   const landed = played.filter((d) => dayStatus(days[d], rules, d, today) === "won").length;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid gap-5 *:min-w-0 lg:grid-cols-2">
       <section className="panel p-6">
         <h2 className="text-2xl">Form rating</h2>
         <p className="figures mt-3 text-[9rem] text-hot">{form}</p>
@@ -42,7 +43,7 @@ export function FormGuide() {
         <h2 className="text-2xl">Streak</h2>
         <div className="mt-3 flex items-end gap-4">
           <Flame streak={streak} face className="h-32 w-28" />
-          <p className="figures text-[9rem]">{streak}</p>
+          <p className={cn("figures", streak > 99 ? "text-8xl" : "text-[9rem]")}>{streak}</p>
         </div>
         <dl className="mt-auto flex gap-10 pt-4">
           <div><dt className="text-chalk-dim">Best streak</dt><dd className="figures text-4xl">{best}</dd></div>
@@ -67,10 +68,11 @@ export function FormGuide() {
         <p className="mt-3 text-sm text-chalk-dim">W landed, P part-landed, R rest, – missed</p>
       </section>
 
-      <section className="panel p-6">
-        <h2 className="text-2xl">Price history</h2>
+      {main && <section className="panel p-6">
+        <h2 className="text-2xl">How your odds have moved</h2>
+        {odds.length > 1 && <p className="mt-1 text-chalk-dim">{main.goal.title}</p>}
         <table className="mt-3 w-full">
-          <thead className="sr-only"><tr><th>Day</th><th>Legs</th><th>Price</th></tr></thead>
+          <thead className="sr-only"><tr><th>Day</th><th>Legs</th><th>Odds</th></tr></thead>
           <tbody className="divide-y">
             {history.map((d) => {
               const p = dayProgress(days[d], rules);
@@ -78,16 +80,14 @@ export function FormGuide() {
                 <tr key={d}>
                   <td className="py-2">{d === today ? "Now" : formatDay(d)}</td>
                   <td className="py-2 text-chalk-dim">{p.total ? `${p.done} of ${p.total} legs` : "Rest"}</td>
-                  <td className="figures py-2 text-right text-2xl">{priceFor(formRating(days, rules, d, today)).label}</td>
+                  <td className="figures py-2 text-right text-2xl">{main.on(d).label}</td>
                 </tr>
               );
             })}
-            {played[0] === startDate && played.length <= 7 && (
-              <tr><td className="py-2">Opening price</td><td /><td className="figures py-2 text-right text-2xl">{OPENING_PRICE.label}</td></tr>
-            )}
+            <tr><td className="py-2">Opened at</td><td /><td className="figures py-2 text-right text-2xl">{main.opening.label}</td></tr>
           </tbody>
         </table>
-      </section>
+      </section>}
     </div>
   );
 }

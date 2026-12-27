@@ -19,9 +19,9 @@ export default function SlipPage() {
           <MorningLine />
         </div>
         <div className="grid gap-5">
+          <PriceBoard />
           <LevelBar />
           <div className="grid gap-4"><RitualCard /><PracticeCards /></div>
-          <PriceBoard />
           <AccaBoard />
         </div>
       </div>

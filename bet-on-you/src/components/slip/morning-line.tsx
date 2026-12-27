@@ -23,7 +23,7 @@ export function MorningLine() {
   const [title, body] = {
     won: ["Yesterday landed", `All paid. You're on ${streak} in a row.`],
     part: ["So close yesterday", `${p.done} of ${p.total} legs in.${held}`],
-    miss: [p.need - p.done === 1 ? "One leg short yesterday" : "Yesterday got away", "It happens. The price only cares what you do next."],
+    miss: [p.need - p.done === 1 ? "One leg short yesterday" : "Yesterday got away", "It happens. Your odds only care what you do next."],
     rest: ["Rested up", `Yesterday was a rest day.${held}`],
     open: ["", ""],
     upcoming: ["", ""],
