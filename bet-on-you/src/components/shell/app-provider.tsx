@@ -2,6 +2,7 @@
 
 import { MotionConfig } from "motion/react";
 import { useEffect } from "react";
+import { FinishOverlay } from "@/components/goal/finish-goal";
 import { WinOverlay } from "@/components/payouts/win-overlay";
 import { LevelUp } from "@/components/drip/level-up";
 import { Opening } from "@/components/you/opening";
@@ -42,6 +43,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     <MotionConfig reducedMotion="user">
       {children}
       <WinOverlay />
+      <FinishOverlay />
       <LevelUp />
       <Opening />
     </MotionConfig>

@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Choice } from "@/components/choice";
 import { Confetti } from "@/components/drip/confetti";
 import { Drip } from "@/components/drip/drip";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -29,6 +30,8 @@ export function MyProfile() {
   const live = useLive();
   const signedUp = useSignedUp();
   const { me: onServer, saveError } = usePeople();
+  const done = useGame((s) => s.goals.some((g) => g.id === profile?.goalId && g.doneOn));
+  const chasing = useGame((s) => s.goals.some((g) => !g.archived));
   const listed = !!profile?.listed && (!LIVE || signedUp);
   if (!me || !profile || editing) return <Questions next={editing === "next"} onDone={() => { setEditing(null); window.scrollTo({ top: 0 }); }} />;
 
@@ -47,7 +50,13 @@ export function MyProfile() {
       </Dialog>
       {listed && <Backers />}
       <Claim name={me.name} pot={me.pot} daysLeft={me.daysLeft} profile={profile} />
-      {(profile.claim || endingFor(me.daysLeft) === "gone") && (
+      {done && (profile.claim || endingFor(me.daysLeft) === "gone" || !me.pot) ? (
+        <section className="mt-5 rounded-xl bg-pop lip-[var(--pop-lip)] p-5 text-chalk">
+          <h2 className="text-3xl">What scares you next?</h2>
+          <p className="mt-2">You reached this one. Put a new goal on your profile and a new pot opens.</p>
+          {chasing ? <Button variant="outline" className="mt-4" onClick={() => { setEditing("answers"); window.scrollTo({ top: 0 }); }}>Choose my next goal</Button> : <Link href="/setup" className={buttonVariants({ variant: "outline", className: "mt-4" })}>Set my next goal</Link>}
+        </section>
+      ) : (profile.claim || endingFor(me.daysLeft) === "gone") && (
         <section className="mt-5 rounded-xl bg-pop lip-[var(--pop-lip)] p-5 text-chalk">
           <h2 className="text-3xl">Ready for stage {me.stage + 1}?</h2>
           <p className="mt-2">Say what you&apos;ll do next and a new pot opens for {STAGE_DAYS} days.</p>
@@ -56,7 +65,8 @@ export function MyProfile() {
       )}
       {!profile.claim && !profile.paused && endingFor(me.daysLeft) !== "gone" && <Pause onPause={() => saveProfile({ ...profile, paused: true })} />}
       {profile.paused && <p className="mt-5 text-chalk-dim">You&apos;ve used this stage&apos;s {PAUSE_DAYS}-day pause.</p>}
-      <Button variant="outline" className="mt-5" onClick={() => setEditing("answers")}>Change my answers</Button>
+      {/* Editing a reached goal means swapping it, which would lose a pot that's still to be claimed. */}
+      {!done && <Button variant="outline" className="mt-5" onClick={() => setEditing("answers")}>Change my answers</Button>}
       <PreviewNote />
     </div>
   );
@@ -140,15 +150,17 @@ function Questions({ next, onDone }: { next: boolean; onDone: () => void }) {
     return active.some((g) => g.id === p.goalId) ? p : { ...p, goalId: active[0]?.id ?? "" };
   });
   const goal = active.find((g) => g.id === draft.goalId);
-  const n = next || !profile?.stage ? (profile?.stage?.n ?? 0) + 1 : profile.stage.n;
-  const [target, setTarget] = useState(next ? "" : (profile?.stage?.target ?? ""));
+  // A different goal starts again from stage one.
+  const old = profile && draft.goalId === profile.goalId ? profile.stage : undefined;
+  const n = old ? old.n + (next ? 1 : 0) : 1;
+  const [target, setTarget] = useState(next || !old ? "" : old.target);
   // People backed this goal and this stage, so neither can be swapped until it's over.
-  const locked = !next && !!me?.pot;
+  const locked = !next && !!old && !!me?.pot;
   const ready = profileReady(draft) && target.trim().length >= 3;
   const save = () => {
-    if (!next && profile?.stage) return saveProfile({ ...draft, stage: { ...profile.stage, target: target.trim() } });
+    if (!next && old) return saveProfile({ ...draft, stage: { ...old, target: target.trim() } });
     const startsOn = goal && goal.startsOn > today ? goal.startsOn : today;
-    saveProfile(nextStage(draft, target.trim(), startsOn, me ? split(me.pot, endingFor(me.daysLeft)).theirs : 0));
+    saveProfile(nextStage(old ? draft : { ...draft, stage: undefined, past: undefined }, target.trim(), startsOn, me ? split(me.pot, endingFor(me.daysLeft)).theirs : 0));
   };
   return (
     <form className="mx-auto max-w-2xl" onSubmit={(e) => { e.preventDefault(); if (!ready) return; save(); buzz("win"); onDone(); }}>

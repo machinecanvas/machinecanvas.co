@@ -4,6 +4,8 @@ import { Check, ChevronLeft, ChevronRight, Flag, Minus, Moon } from "lucide-reac
 import Link from "next/link";
 import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { addDays, formatDay, fromKey, toKey, weekday } from "@/lib/dates";
 import { dayStatus, scheduledLegs } from "@/lib/engine";
 import { roadStops, stopDay } from "@/lib/road";
@@ -25,6 +27,8 @@ export function Diary() {
   const { today, active, rules } = useGameView();
   const days = useGame((s) => s.days);
   const startDate = useGame((s) => s.startDate);
+  const notes = useGame((s) => s.notes);
+  const writeNote = useGame((s) => s.writeNote);
   const { morningBell, morningTime } = useGame((s) => s.settings);
   const [month, setMonth] = useState(monthOf(today));
   const [picked, setPicked] = useState(today);
@@ -87,6 +91,12 @@ export function Diary() {
           <p className="mt-2 flex items-center gap-2 text-chalk-dim"><Moon className="size-5" aria-hidden />{picked < first ? "Before you started." : "Rest day. Nothing to do but recharge."}</p>
         )}
         {picked === today && legs.some((l) => !l.doneAt) && <Link href="/" className={buttonVariants({ className: "mt-3" })}>Tick them off</Link>}
+        {picked >= first && picked <= today && (
+          <div className="mt-5">
+            <Label htmlFor="note" className="mb-2 block text-base font-bold">{picked === today ? "How's today going?" : "How did it go?"}</Label>
+            <Textarea id="note" value={notes[picked] ?? ""} maxLength={500} placeholder="Just for you. Nobody else sees it." onChange={(e) => writeNote(picked, e.target.value)} className="bg-felt" />
+          </div>
+        )}
         {picked > today && !!legs.length && <p className="mt-3 text-sm text-chalk-dim">{morningBell ? `We'll remind you at ${morningTime}.` : <>Reminders are off. <Link href="/settings" className="font-bold underline underline-offset-4">Turn them on</Link></>}</p>}
       </div>
     </section>

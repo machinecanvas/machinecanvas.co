@@ -158,6 +158,18 @@ describe.skipIf(!url)("accounts and the list", () => {
     expect((await sql`select sum(pence)::int as n from practice_pledges`)[0].n).toBe(800);
   });
 
+  test("a new goal starts at stage one, without the last goal's stages", async () => {
+    const jo = await join("Jo");
+    const claim = { proof: "See my time", on: inDays(0) };
+    const stages = () => list().then((l) => l.people[0].past.map((p) => p.target));
+    await call("people/save", { ...goal, claim }, jo);
+    await call("people/save", { ...goal, stage: { n: 2, target: "Run 10k", startsOn: inDays(0) } }, jo);
+    expect(await stages()).toEqual(["Run 5k"]);
+    await call("people/save", { ...goal, stage: { n: 2, target: "Run 10k", startsOn: inDays(0) }, claim }, jo);
+    expect((await call("people/save", { ...goal, goal: "Write a book", stage: { n: 1, target: "Write a chapter", startsOn: inDays(0) } }, jo)).status).toBe(200);
+    expect(await stages()).toEqual([]);
+  });
+
   test("no backing once a stage has run out, though a week late is fine", async () => {
     const [dean, jo] = [await join("Dean"), await join("Jo")];
     const started = (days: number) => call("people/save", { ...goal, stage: { ...goal.stage, startsOn: inDays(-days) } }, dean);

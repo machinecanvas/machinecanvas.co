@@ -4,13 +4,12 @@ import { useEffect } from "react";
 import { ask, sayWhy, useLive, usePeople } from "@/lib/live";
 import { SAMPLE_BACKERS } from "@/lib/people";
 import { useGame } from "@/lib/store";
-import { useGameView } from "@/lib/use-game-view";
+import { useProfileGoal } from "@/lib/use-game-view";
 
 /** Keeps their entry on the real list matching their phone, once they've asked to be on it. */
 export function usePeopleSync() {
   const live = useLive();
   const { profile, hat, account, today } = useGame();
-  const { odds } = useGameView();
   const token = account?.token;
   const onList = usePeople((s) => !!s.me?.listed);
 
@@ -20,7 +19,7 @@ export function usePeopleSync() {
     void usePeople.getState().load();
   }, [live, token, today]);
 
-  const mine = odds.find((o) => o.goal.id === profile?.goalId);
+  const mine = useProfileGoal();
   const entry = live && token && profile?.listed && profile.stage && mine
     ? JSON.stringify({
         goal: mine.goal.title.slice(0, 120), stage: profile.stage, scares: profile.scares, why: profile.why, proof: profile.proof, help: profile.help, hat,

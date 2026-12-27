@@ -3,15 +3,14 @@
 import { firstName } from "@/lib/account";
 import { addPounds, daysTo, stageDue, type Person } from "@/lib/people";
 import { useGame } from "@/lib/store";
-import { useGameView } from "@/lib/use-game-view";
+import { useProfileGoal } from "@/lib/use-game-view";
 import { useBackers } from "./use-people-sync";
 
 /** You, as the list would show you. Null until the profile is filled in. */
 export function useMe(): Person | null {
-  const { profile, settings, hat } = useGame();
-  const { odds, today } = useGameView();
+  const { profile, settings, hat, today } = useGame();
   const backers = useBackers();
-  const mine = odds.find((o) => o.goal.id === profile?.goalId);
+  const mine = useProfileGoal();
   const on = profile?.claim?.on ?? today;
   const stage = profile?.stage;
   if (!profile || !stage || !mine) return null;

@@ -30,11 +30,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const isDemo = useGame((s) => s.isDemo);
   const started = useGame((s) => s.goals.length > 0);
+  const reached = useGame((s) => s.goals.some((g) => g.doneOn && g.id === s.profile?.goalId));
   const { today, active, ready, streak, odds } = useGameView();
 
   if (!today) return <div className="grid min-h-[calc(100dvh-env(safe-area-inset-top))] place-items-center" role="status" aria-label="Loading"><Wordmark /></div>;
   if (path === "/setup") return children;
-  if (!active.length && !["/payouts", "/form", "/settings", "/people", "/plus"].includes(path)) return <Landing />;
+  if (!active.length && !(reached && path === "/me") && !["/payouts", "/form", "/settings", "/people", "/plus"].includes(path)) return <Landing />;
 
   return (
     <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">

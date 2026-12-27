@@ -11,7 +11,8 @@ import { REWARD_ICONS } from "./types";
 import type { Account } from "./account";
 import { addPounds, type Profile } from "./people";
 import { levelFor, pointsFor, type HatId } from "./points";
-import type { Reward, DateKey, Goal, Rewards, Rules, Settings, Sign, Voucher } from "./types";
+import { extended, small, SMALL_MINUTES, tune, type Feel } from "./check-in";
+import type { Excuse, Reward, DateKey, Goal, Rewards, Rules, Settings, Sign, Voucher } from "./types";
 
 export const STORAGE_KEY = "bet-on-you";
 
@@ -50,6 +51,10 @@ export interface GameData {
   account: Account | null;
   /** The day their free trial began, when they placed their first goal. */
   trialStart: DateKey | null;
+  /** The day of the last weekly check-in. */
+  checkedInOn: DateKey | null;
+  /** A line or two about each day, in their words. */
+  notes: Record<DateKey, string>;
 }
 
 interface GameState extends GameData {
@@ -59,12 +64,20 @@ interface GameState extends GameData {
   win: Voucher | null;
   /** When they said they were about to start, until they do. Not saved. */
   arming: number | null;
+  /** A goal just reached, waiting for its moment on screen. */
+  finished: string | null;
 
   sync: () => void;
   placeGoal: (name: string, plan: GoalPlan, raw: string, months: number, opening: number, startsOn: DateKey, rewards: Rewards, rules: Rules) => void;
   updateStatement: (goalId: string, statement: string) => void;
   updateLegs: (goalId: string, legs: (PlannedLeg & { id?: string })[]) => void;
   archiveGoal: (goalId: string) => void;
+  finishGoal: (goalId: string) => void;
+  seeFinish: () => void;
+  moreTime: (goalId: string) => void;
+  checkIn: (feel: Feel, swap: string | null, excuse: Excuse | null) => void;
+  smallDay: () => void;
+  writeNote: (date: DateKey, text: string) => void;
   saveRewards: (rewards: Rewards, rules: Rules) => void;
   placeSlip: () => void;
   toggleLeg: (date: DateKey, legId: string) => void;
@@ -125,6 +138,8 @@ export const emptyGame = (): GameData => ({
   pledges: {},
   account: null,
   trialStart: null,
+  checkedInOn: null,
+  notes: {},
 });
 
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -159,6 +174,7 @@ export const useGame = create<GameState>()(
       today: "",
       win: null,
       arming: null,
+      finished: null,
 
       sync: () => {
         const today = toKey(new Date());
@@ -211,6 +227,35 @@ export const useGame = create<GameState>()(
 
       archiveGoal: (goalId) =>
         set((s) => withGoals(s, s.goals.map((g) => (g.id === goalId ? { ...g, archived: true } : g)))),
+
+      finishGoal: (goalId) =>
+        set((s) => {
+          const goal = s.goals.find((g) => g.id === goalId);
+          if (!goal || goal.archived) return s;
+          return {
+            ...withGoals(s, s.goals.map((g) => (g.id === goalId ? { ...g, archived: true, doneOn: s.today } : g))),
+            finished: goalId,
+            win: null,
+            signs: [{ id: newId(), text: `I did it: ${goal.title}`, at: Date.now() }, ...s.signs],
+          };
+        }),
+      seeFinish: () => set({ finished: null }),
+      moreTime: (goalId) => set((s) => withGoals(s, s.goals.map((g) => (g.id === goalId ? extended(g, s.today) : g)))),
+
+      checkIn: (feel, swap, excuse) =>
+        set((s) => ({
+          ...withGoals(s, s.goals.map((g) => (g.archived ? g : { ...g, legs: tune(g, feel, swap, s.today) }))),
+          checkedInOn: s.today,
+          settings: excuse ? { ...s.settings, excuse } : s.settings,
+        })),
+      smallDay: () =>
+        set((s) => {
+          const log = s.days[s.today];
+          if (!log) return s;
+          const legs = log.legs.map((l) => (l.doneAt ? l : { ...l, title: small(l.starter), minutes: SMALL_MINUTES }));
+          return { days: { ...s.days, [s.today]: { ...log, legs } } };
+        }),
+      writeNote: (date, text) => set((s) => ({ notes: { ...s.notes, [date]: text } })),
 
       saveRewards: (rewards, rules) =>
         set((s) => ({ rewards, rules, vouchers: settled({ ...s, rewards, rules }, s.today, s.today) })),
@@ -283,7 +328,7 @@ export const useGame = create<GameState>()(
         const demo = { ...emptyGame(), ...demoState(s.today) };
         return { ...demo, account: s.account, pledges: s.pledges, aiPlans: s.aiPlans, levelSeen: levelFor(pointsFor(demo, s.today)).level, hat: "party", settings: { ...demo.settings, aiConsent: s.settings.aiConsent } };
       }),
-      reset: () => set({ ...emptyGame(), win: null }),
+      reset: () => set({ ...emptyGame(), win: null, finished: null }),
     }),
     {
       name: STORAGE_KEY,
@@ -305,8 +350,8 @@ export const useGame = create<GameState>()(
       },
       // Loaded by hand in AppProvider, after the server-rendered page has hydrated.
       skipHydration: true,
-      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen, aiPlans, profile, pledges, account, trialStart }): GameData => ({
-        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen, aiPlans, profile, pledges, account, trialStart,
+      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen, aiPlans, profile, pledges, account, trialStart, checkedInOn, notes }): GameData => ({
+        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen, aiPlans, profile, pledges, account, trialStart, checkedInOn, notes,
       }),
     },
   ),

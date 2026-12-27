@@ -39,6 +39,8 @@ export interface Goal {
   /** The chance their answers gave them on day one, from 0 to 1. */
   opening?: number;
   archived: boolean;
+  /** The day they reached it. */
+  doneOn?: DateKey;
 }
 
 /** A leg as it stood on one day, so later edits never rewrite history. */

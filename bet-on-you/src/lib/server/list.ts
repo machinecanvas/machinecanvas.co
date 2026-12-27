@@ -35,7 +35,7 @@ export async function readList(me: string | null): Promise<PeopleAnswer> {
   const rows = await sql<Row[]>`
     select u.id, u.name, g.goal, s.n as stage, s.target, g.scares, g.why, g.proof, g.help, g.hat, g.rung, g.steps_done as done, g.steps_left as left,
       s.due_on as due, s.claim_proof, s.claim_on,
-      coalesce((select json_agg(json_build_object('n', o.n, 'target', o.target) order by o.id) from stages o where o.user_id = u.id and o.id < s.id and o.claim_on is not null), '[]') as past,
+      coalesce((select json_agg(json_build_object('n', o.n, 'target', o.target) order by o.id) from stages o where o.user_id = u.id and o.id < s.id and o.id >= coalesce((select max(id) from stages where user_id = u.id and n = 1), 0) and o.claim_on is not null), '[]') as past,
       coalesce(p.pence, 0)::float8 as pence, coalesce(p.backers, 0)::int as backers, coalesce(p.mine, 0)::float8 as mine
     from goals g join users u on u.id = g.user_id join lateral (${latest(sql)}) s on true
     left join lateral (

@@ -36,6 +36,16 @@ Unticking a leg takes back an uncollected reward. Collected ones are final.
 - **Evidence** (`/evidence`): a journal of small signs, read back in the evening with the steps landed that day
 - **Saying the goal aloud** uses the browser's own speech recognition, which some browsers run online. It's hidden where unsupported.
 
+### Sticking with it
+
+The rules are in `src/lib/check-in.ts` and the screens in `src/components/goal`. None of it uses AI.
+
+- **A small day:** after a missed day, one tap shrinks today's steps to their two-minute starters. It still counts.
+- **Weekly check-in:** every seven days, "too much", "about right" or "too easy" changes the minutes from today on, and a step that never got done can be swapped for its starter.
+- **Evening nudge:** 7pm on the phone if there's something left, for up to three days since the app was last opened.
+- **Notes:** a line or two on any day in the diary. They stay on the phone.
+- **Finishing:** "I've reached this goal" stops its steps and keeps it with the wins for good. When a goal's time runs out, the app asks if they made it or want another month. A reached goal stays on the profile until its pot is claimed or gone.
+
 ## Where things live
 
 - `src/lib/engine.ts`: every rule above, as pure functions, tested in `engine.test.ts`
@@ -58,7 +68,7 @@ In Xcode, choose your team under Signing & Capabilities, pick a phone, and press
 
 - **AI:** set `NEXT_PUBLIC_API_URL` to the server's address when running `build:app`. Without it the app uses the built-in steps and never mentions Claude. The API key belongs on that server, never in the app.
 - **Permission:** nothing goes to Claude until the person says yes, and they can change it in Settings.
-- **On the phone:** `src/lib/native.ts` covers saving, vibration and notifications. `src/lib/alerts.ts` decides which notifications are waiting: two weeks of mornings, a second ring 20 minutes later, pushes after "I'm putting it off", and the ice.
+- **On the phone:** `src/lib/native.ts` covers saving, vibration and notifications. `src/lib/alerts.ts` decides which notifications are waiting: two weeks of mornings, a second ring 20 minutes later, a 7pm nudge, pushes after "I'm putting it off", and the ice.
 - **Hesitation:** `src/lib/hesitation.ts` guesses from sound level, distance moved and time whether someone is putting a step off. Sound and location stay in memory. iOS pauses this when the phone is locked, so the waiting notifications take over.
 - **Prices:** `src/lib/plus.ts` holds proposed prices and the 14-day trial. The trial counts down, but nothing is on sale or locked until StoreKit is added.
 - **Widget:** `ios/App/BetWidget`. `src/lib/widget.ts` works out two weeks of days and the app leaves them in an App Group folder, `group.com.machinecanvas.betonyou`, so the widget changes at midnight by itself. Xcode registers the group when you choose your team for both targets.

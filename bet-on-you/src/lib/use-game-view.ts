@@ -6,6 +6,15 @@ import { oddsFor } from "./odds";
 import { levelFor, pointsFor } from "./points";
 import { useGame } from "./store";
 
+/** The goal on their profile, with its odds. It stays there once it's reached, so the pot can still be claimed. */
+export function useProfileGoal() {
+  const { goals, days, rules, today, profile } = useGame();
+  return useMemo(() => {
+    const goal = goals.find((g) => g.id === profile?.goalId && (!g.archived || g.doneOn));
+    return goal && today ? oddsFor(goal, days, rules, today) : undefined;
+  }, [goals, days, rules, today, profile?.goalId]);
+}
+
 /** Everything the screens read, worked out from saved data in one place. */
 export function useGameView() {
   const { goals, days, rules, rewards, vouchers, startDate, today, rituals, daydreams, signs } = useGame();

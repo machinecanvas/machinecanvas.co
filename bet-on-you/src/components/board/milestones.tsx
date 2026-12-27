@@ -1,5 +1,6 @@
 "use client";
 
+import { FinishGoal } from "@/components/goal/finish-goal";
 import { Road } from "./road";
 import { diffDays } from "@/lib/dates";
 import { useGameView } from "@/lib/use-game-view";
@@ -43,6 +44,7 @@ export function Milestones() {
             <Road road={g.road} dream={g.title} months={g.months} daysIn={Math.max(0, diffDays(g.startsOn, today))} />
           </>
         )}
+        <FinishGoal goal={g} className="mt-6" />
       </section>
     );
   });

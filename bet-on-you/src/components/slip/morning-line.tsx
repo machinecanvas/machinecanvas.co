@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { addDays } from "@/lib/dates";
+import { SMALL_MINUTES } from "@/lib/check-in";
 import { dayProgress, dayStatus } from "@/lib/engine";
 import { useGame } from "@/lib/store";
 import { useGameView } from "@/lib/use-game-view";
@@ -10,7 +11,7 @@ import { Flame } from "@/components/flame";
 
 /** First look of the day: how yesterday settled, with room to tick what was forgotten. */
 export function MorningLine() {
-  const { days, morningSeen, rules, seeMorning, toggleLeg } = useGame();
+  const { days, morningSeen, rules, seeMorning, toggleLeg, smallDay } = useGame();
   const { today, streak } = useGameView();
   const date = addDays(today, -1);
   const log = days[date];
@@ -19,6 +20,8 @@ export function MorningLine() {
   const p = dayProgress(log, rules);
   const status = dayStatus(log, rules, date, today);
   const open = log.legs.filter((l) => !l.doneAt);
+  // After a miss, the easiest way back is a day that can't be failed.
+  const heavy = status === "miss" && days[today]?.legs.some((l) => !l.doneAt && l.minutes > SMALL_MINUTES);
   const held = streak > 0 ? ` Your ${streak}-day streak holds.` : "";
   const [title, body] = {
     won: ["Yesterday landed", `All paid. You're on ${streak} in a row.`],
@@ -52,6 +55,12 @@ export function MorningLine() {
           )}
         </div>
       </div>
+      {heavy && (
+        <div className="mt-4 -mr-9">
+          <Button className="w-full" onClick={smallDay}>Make today a small one</Button>
+          <p className="mt-3 text-sm text-chalk-dim">Every step shrinks to two minutes, just for today. It still counts.</p>
+        </div>
+      )}
     </section>
   );
 }

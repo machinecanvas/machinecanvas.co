@@ -17,6 +17,9 @@ const DAYS_AHEAD = 14;
 const ICE_ID = 1;
 /** The second ring, for anyone still under the covers. */
 const AGAIN_MS = 20 * 60_000;
+/** One last chance, only for the next few days: it moves along each time the app is opened. */
+const EVENING = 19;
+const EVENINGS_AHEAD = 3;
 /** Minutes after "I'm about to start". They reach a phone that's been locked or put down. */
 const PUSHES = [3, 8, 15];
 
@@ -34,6 +37,8 @@ export function plannedAlerts(s: Pick<GameData, "goals" | "days" | "settings" | 
       const legs = i === 0 && s.days[date] ? s.days[date].legs.filter((l) => !l.doneAt) : scheduledLegs(s.goals, date);
       const at = fromKey(date).setHours(h, m, 0, 0);
       if (!legs.length) continue;
+      const evening = fromKey(date).setHours(EVENING, 0, 0, 0);
+      if (i < EVENINGS_AHEAD && evening > now && evening > at + AGAIN_MS) alerts.push({ id: 300 + i, title: "There's still time today", body: legs.length === 1 ? "One small step left. Two minutes gets you going." : `${legs.length} small steps left. Doing one still counts.`, at: evening });
       const up = i === 0 && !!s.days[date] && (!!s.days[date].placedAt || s.days[date].legs.some((l) => l.doneAt));
       if (!up && at + AGAIN_MS > now) alerts.push({ id: 200 + i, title: WAKE_AGAIN[tone], body: kick(i, tone, excuse), at: at + AGAIN_MS });
       if (at <= now) continue;
