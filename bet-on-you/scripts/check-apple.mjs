@@ -43,10 +43,21 @@ if (apps.status === 403) stop("Apple knows the key but won't let it in. Either t
 if (apps.status !== 200) stop(`Apple answered ${apps.status}. Try again later`);
 if (!apps.body.data?.length) stop(`The key works, but this account has no app called ${BUNDLE}`);
 
-const ids = await ask(`/v1/bundleIds?filter[identifier]=${BUNDLE}&limit=200`);
-const seed = ids.body.data?.find((d) => d.attributes?.identifier === BUNDLE)?.attributes?.seedId;
+const ids = await ask("/v1/bundleIds?include=bundleIdCapabilities&limit=200&limit[bundleIdCapabilities]=50");
+const find = (id) => ids.body.data?.find((d) => d.attributes?.identifier === id);
+const seed = find(BUNDLE)?.attributes?.seedId;
 console.log(seed ? "The app's team was found" : "The app's team couldn't be confirmed");
 if (seed && seed !== team) stop("APPLE_TEAM_ID is a different team from the one that owns the app");
+// Sharing with the widget has to be switched on by hand. Apple answers a key that tries with a bare "Authentication failed".
+if (ids.status === 200) {
+  const on = new Set((ids.body.included ?? []).filter((c) => c.attributes?.capabilityType === "APP_GROUPS").map((c) => c.id));
+  for (const [name, id] of [["the app", BUNDLE], ["the widget", `${BUNDLE}.BetWidget`]]) {
+    const found = find(id);
+    if (!found) stop(`Apple has no identifier for ${name}. Add ${id} at developer.apple.com, under Identifiers`);
+    if (!found.relationships?.bundleIdCapabilities?.data?.some((c) => on.has(c.id))) stop(`App Groups is off for ${name}. Switch it on for ${id} at developer.apple.com, under Identifiers, and pick group.${BUNDLE}`);
+  }
+  console.log(`App Groups is on for the app and the widget. If signing still fails, check both use group.${BUNDLE}`);
+}
 if ((await ask("/v1/users?limit=1")).status === 403) stop("The key works but isn't an Admin key. Apple only signs apps this way for a Team key with the Admin role");
 // A key pasted from Windows carries different line endings, which Node forgives and Xcode may not.
 const tidy = key.export({ type: "pkcs8", format: "pem" });
