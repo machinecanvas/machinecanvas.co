@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { addPounds, backedGoal, daysTo, dueDate, endingFor, inOrder, LATE_DAYS, pounds, profileReady, readPounds, SAMPLE_PEOPLE, split, withPledge } from "./people";
+import { addPounds, daysTo, endingFor, inOrder, LATE_DAYS, nextStage, PAUSE_DAYS, pounds, profileReady, readPounds, SAMPLE_PEOPLE, split, STAGE_DAYS, stageDue, withPledge } from "./people";
 
 const ids = (order: Parameters<typeof inOrder>[1]) => inOrder(SAMPLE_PEOPLE, order).map((p) => p.name);
 
@@ -30,17 +30,25 @@ test("on time pays all, late pays half, and after that it all goes to the good c
   expect(pounds(42.5)).toBe("£42.50");
 });
 
-test("money never waits past a year, and a pause adds thirty days", () => {
-  const goal = { startsOn: "2026-01-01", title: "Buy a home", road: ["Budget", "Save half", "Viewings"] };
-  expect(dueDate({ ...goal, months: 24 })).toBe(dueDate({ ...goal, months: 12 }));
-  expect(daysTo(dueDate({ ...goal, months: 3 }, true), dueDate({ ...goal, months: 3 }))).toBe(30);
-  expect(backedGoal({ ...goal, months: 24 })).toBe("Save half");
-  expect(backedGoal({ ...goal, months: 12 })).toBe("Buy a home");
+test("a stage, its pause and running late all fit inside Stripe's 90 days", () => {
+  const start = "2026-01-01";
+  expect(daysTo(stageDue(start), start)).toBe(STAGE_DAYS);
+  expect(daysTo(stageDue(start, true), start)).toBe(STAGE_DAYS + PAUSE_DAYS);
+  expect(STAGE_DAYS + PAUSE_DAYS + LATE_DAYS).toBeLessThanOrEqual(81);
+  expect(SAMPLE_PEOPLE.every((p) => p.daysLeft <= STAGE_DAYS && p.daysLeft >= -LATE_DAYS)).toBe(true);
 });
 
-test("any amount from a penny to a million can be typed", () => {
-  expect(["0.01", ".5", "5", "£1,250.50", "1,000,000", "10."].map(readPounds)).toEqual([0.01, 0.5, 5, 1250.5, 1_000_000, 10]);
-  expect(["", "0", "0.001", "1000000.01", "-5", "abc", "1e3", "1.2.3"].map(readPounds)).toEqual(Array(8).fill(null));
+test("the next stage starts fresh and only a finished one is kept", () => {
+  const p = { goalId: "g", scares: "All", why: "Mum", proof: "Photo", help: "Shoes", listed: true, paused: true, stage: { n: 1, target: "Run 5k", startsOn: "2026-01-01" } };
+  const made = nextStage({ ...p, claim: { proof: "Done", on: "2026-02-01" } }, "Run 10k", "2026-02-02", 85);
+  expect(made).toMatchObject({ stage: { n: 2, target: "Run 10k", startsOn: "2026-02-02" }, past: [{ n: 1, target: "Run 5k", won: 85 }], listed: true });
+  expect([made.claim, made.paused]).toEqual([undefined, undefined]);
+  expect(nextStage(p, "Run 5k again", "2026-04-01", 0).past).toBeUndefined();
+});
+
+test("any amount from £2 to £999,999 can be typed", () => {
+  expect(["2", "5", "£1,250.50", "999,999", "10."].map(readPounds)).toEqual([2, 5, 1250.5, 999_999, 10]);
+  expect(["", "0", "1.99", "2.001", "999999.01", "-5", "abc", "1e3", "1.2.3"].map(readPounds)).toEqual(Array(9).fill(null));
 });
 
 test("pennies add up, and an odd one goes to the person", () => {

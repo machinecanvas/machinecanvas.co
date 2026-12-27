@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ask, sayWhy, useLive, usePeople, useSignedUp } from "@/lib/live";
 import { buzz } from "@/lib/native";
-import { addPounds, AMOUNTS, endingFor, fromList, inOrder, LATE_DAYS, LEAST, MOST, ORDERS, pounds, readPounds, SAMPLE_FINISHED, SAMPLE_PEOPLE, split, withPledge, type Order, type Person } from "@/lib/people";
+import { addPounds, AMOUNTS, endingFor, fromList, inOrder, LATE_DAYS, LEAST, MOST, ORDERS, pounds, readPounds, SAMPLE_FINISHED, SAMPLE_PEOPLE, split, STAGE_DAYS, withPledge, type Order, type Person } from "@/lib/people";
 import { useGame } from "@/lib/store";
 import { KeepSafe } from "./keep-safe";
 import { PersonCard } from "./person-card";
@@ -98,8 +98,9 @@ export function PeopleList() {
 const HowItWorks = () => (
   <section className="mt-8 panel p-5">
     <h2 className="text-3xl">Where the money goes</h2>
+    <p className="mt-2">Big goals go in stages of {STAGE_DAYS} days, and each stage has its own pot. Finish one and that pot is theirs. Then the next one opens.</p>
     <dl className="mt-3 grid gap-3">
-      {[["On time", "They get all of it."], ["Up to 3 months late", "They get half. Half goes to a good cause."], ["After that, or never", "It all goes to a good cause."]].map(([when, what]) => (
+      {[["On time", "They get all of it."], ["Up to a week late", "They get half. Half goes to a good cause."], ["After that, or never", "It all goes to a good cause."]].map(([when, what]) => (
         <div key={when}><dt className="font-bold">{when}</dt><dd>{what}</dd></div>
       ))}
     </dl>
@@ -113,7 +114,8 @@ function Row({ person: p, mine, pledge, onOpen }: { person: Person; mine: boolea
       <span className="min-w-0 flex-1">
         <span className="block text-chalk-dim">{mine ? `${p.name} (you)` : p.name}</span>
         <span className="block text-lg leading-tight font-bold wrap-break-word">{p.goal}</span>
-        <span className="mt-1 block text-sm">{p.left.toLocaleString("en-GB")} steps to go, {p.daysLeft >= 0 ? `${p.daysLeft} days left` : "running late"}{pledge ? <b className="text-hot">, you&apos;re in for {pounds(pledge)}</b> : null}</span>
+        <span className="mt-1 block text-sm wrap-break-word">Stage {p.stage}: {p.target}</span>
+        <span className="block text-sm text-chalk-dim">{p.claim ? "Says it's done" : p.daysLeft < 0 ? (endingFor(p.daysLeft) === "gone" ? "Time's up" : "Running late") : p.daysLeft === 1 ? "1 day left" : p.daysLeft ? `${p.daysLeft} days left` : "Last day"}{pledge ? <b className="text-hot">, you&apos;re in for {pounds(pledge)}</b> : null}</span>
       </span>
       <span className="shrink-0 text-right">
         <span className="figures block rounded-lg bg-slip px-2 py-1 text-center text-3xl leading-none text-steel"><span className="sr-only">Odds </span>{p.price.label}</span>
@@ -170,16 +172,16 @@ function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number
             <p className="mt-2">You&apos;ve put in {pounds(pledge)}. We&apos;ll tell you how it turns out.</p>
           </div>
         )}
-        {over ? <p className="clear-both text-lg">{p.claim ? `${p.name} says it's done, so there's no more backing to do.` : `${p.name}'s time is up, so there's no more backing to do.`}</p> : <>
+        {over ? <p className="clear-both text-lg">{p.claim ? `${p.name} says this stage is done. You can back the next one when it opens.` : `${p.name}'s time is up on this stage. You can back the next one when it opens.`}</p> : <>
         <h2 className="clear-both text-4xl">{pledge ? "Add a bit more" : `Back ${p.name}`}</h2>
-        <p className="mt-2 mb-4">{late ? `${p.name} is running late, so half goes to them if they finish and half to a good cause.` : `${p.name} gets it if they make it. If not, it goes to a good cause.`}</p>
+        <p className="mt-2 mb-4">{late ? `${p.name} is running late on stage ${p.stage}, so half goes to them if they finish and half to a good cause.` : `${p.name} gets it if they finish stage ${p.stage}. If not, it goes to a good cause.`}</p>
         <Choice label="How much" value={amount} onChange={(n) => setTyped(String(n))} options={AMOUNTS.map((n) => ({ value: n, label: pounds(n) }))} className="*:data-checked:border-steel *:data-checked:bg-steel *:data-checked:text-chalk *:hover:bg-slip-shade" />
         <Label htmlFor="amount" className="mt-5 mb-2 block text-base font-bold">Or type any amount</Label>
         <div className="relative">
           <span className="absolute inset-y-0 left-4 grid place-items-center font-heading text-3xl text-chalk" aria-hidden>£</span>
           <Input id="amount" inputMode="decimal" autoComplete="off" maxLength={14} value={typed} onChange={(e) => setTyped(e.target.value)} aria-invalid={picked === null} aria-describedby="amount-help" className="h-14 bg-felt pl-10 font-heading text-3xl text-chalk md:text-3xl" />
         </div>
-        <p id="amount-help" className="mt-2 text-slip-dim" role="status">{typed.trim() && picked === null ? "That needs to be an amount from 1p to £1,000,000." : `Anything from ${LEAST * 100}p to ${pounds(MOST)}.`}</p>
+        <p id="amount-help" className="mt-2 text-slip-dim" role="status">{typed.trim() && picked === null ? `That needs to be an amount from ${pounds(LEAST)} to ${pounds(MOST)}.` : `Anything from ${pounds(LEAST)} to ${pounds(MOST)}.`}</p>
         <Button variant="paper" size="lg" className="mt-4 w-full" disabled={picked === null} onClick={() => setChecking(true)}>{picked === null ? "Add" : `Add ${pounds(amount)}`}</Button>
         </>}
       </section>
@@ -190,10 +192,10 @@ function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number
         <DialogContent className="p-6">
           {!signedUp ? <SignUp why={`Back ${p.name}`} onClose={() => setChecking(false)} /> : <>
           <DialogTitle className="pr-10">{pounds(amount)} for {p.name}</DialogTitle>
-          <DialogDescription className="text-base text-chalk">For &quot;{p.goal}&quot;.</DialogDescription>
+          <DialogDescription className="text-base text-chalk">For stage {p.stage}: {p.target}.</DialogDescription>
           <ul className="grid list-disc gap-2 pl-5 text-base">
-            <li>You pay {pounds(amount)} now, and it&apos;s kept safe until the end.</li>
-            {late ? <li>{p.name} is late, so they get half if they finish in the next {p.daysLeft + LATE_DAYS} days. The rest goes to a good cause.</li> : <li>On time, {p.name} gets all of it. Up to 3 months late, half. The rest goes to a good cause.</li>}
+            <li>You pay {pounds(amount)} now, and it&apos;s kept safe until this stage ends.</li>
+            {late ? <li>{p.name} is late, so they get half if they finish in the next {p.daysLeft + LATE_DAYS || 1} {p.daysLeft + LATE_DAYS > 1 ? "days" : "day"}. The rest goes to a good cause.</li> : <li>On time, {p.name} gets all of it. Up to a week late, half. The rest goes to a good cause.</li>}
             <li>It&apos;s a gift, so you don&apos;t get it back.</li>
           </ul>
           <p className="text-base text-muted-foreground">{live ? "Test version: this is practice money, so nothing is charged." : "A licensed payment company will take the card payment here. Nothing is charged in this preview."}</p>

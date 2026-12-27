@@ -45,7 +45,7 @@ describe.skipIf(!url)("accounts and the list", () => {
     return token;
   }
   const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-  const goal = { goal: "Run a marathon", scares: "Being last", why: "For my boys", proof: "My finish time", help: "A holiday", hat: "cap", rung: 5, done: 10, left: 90, due: inDays(100), paused: false, claim: null };
+  const goal = { goal: "Run a marathon", scares: "Being last", why: "For my boys", proof: "My finish time", help: "A holiday", hat: "cap", rung: 5, done: 10, left: 90, stage: { n: 1, target: "Run 5k", startsOn: inDays(-10) }, paused: false, claim: null };
   const list = (token?: string) => call<PeopleAnswer>("people/list", {}, token);
   const idOf = async (name: string) => (await sql`select id from users where name = ${name}`)[0].id as string;
 
@@ -101,7 +101,7 @@ describe.skipIf(!url)("accounts and the list", () => {
     expect((await call("people/save", goal, dean)).status).toBe(200);
     const seen = await list();
     expect(seen.me).toBeNull();
-    expect(seen.people[0]).toMatchObject({ name: "Dean", goal: "Run a marathon", due: goal.due, pence: 0, backers: 0 });
+    expect(seen.people[0]).toMatchObject({ name: "Dean", goal: "Run a marathon", stage: 1, target: "Run 5k", past: [], due: inDays(50), pence: 0, backers: 0 });
     expect(JSON.stringify(seen)).not.toContain("example.com");
     expect((await list(dean)).people).toHaveLength(0);
     await call("people/leave", {}, dean);
@@ -120,39 +120,55 @@ describe.skipIf(!url)("accounts and the list", () => {
     const [dean, jo, sam] = [await join("Dean"), await join("Jo"), await join("Sam")];
     await call("people/save", goal, dean);
     const id = await idOf("Dean");
-    for (const [t, pence] of [[jo, 1], [jo, 500], [sam, 100_000_000]] as const) expect((await call("people/pledge", { id, pence }, t)).status).toBe(200);
-    for (const pence of [0, -5, 1.5, 100_000_001, "5"]) expect((await call("people/pledge", { id, pence }, jo)).status).toBe(400);
-    expect((await call("people/pledge", { id, pence: 5 }, dean)).status).toBe(409);
-    expect((await list(jo)).people[0]).toMatchObject({ pence: 100_000_501, backers: 2, mine: 501 });
-    expect((await list(dean)).me?.backers).toEqual([{ name: "Sam", pence: 100_000_000 }, { name: "Jo", pence: 501 }]);
+    for (const [t, pence] of [[jo, 200], [jo, 501], [sam, 99_999_900]] as const) expect((await call("people/pledge", { id, pence }, t)).status).toBe(200);
+    for (const pence of [0, -5, 199, 200.5, 99_999_901, "500"]) expect((await call("people/pledge", { id, pence }, jo)).status).toBe(400);
+    expect((await call("people/pledge", { id, pence: 500 }, dean)).status).toBe(409);
+    expect((await list(jo)).people[0]).toMatchObject({ pence: 100_000_601, backers: 2, mine: 701 });
+    expect((await list(dean)).me?.backers).toEqual([{ name: "Sam", pence: 99_999_900 }, { name: "Jo", pence: 701 }]);
   });
 
-  test("a backed goal can't be swapped or stretched, except by one pause", async () => {
+  test("a backed stage can't be swapped or stretched, except by one pause", async () => {
     const [dean, jo] = [await join("Dean"), await join("Jo")];
-    await call("people/save", goal, dean);
-    expect((await call("people/save", { ...goal, goal: "Run a half marathon" }, dean)).status).toBe(200);
-    await call("people/save", goal, dean);
+    const save = async (change: object) => (await call("people/save", { ...goal, ...change }, dean)).status;
+    const stage = (change: object) => ({ stage: { ...goal.stage, ...change } });
+    await save({});
+    expect(await save({ goal: "Run a half marathon", ...stage({ target: "Run 4k" }) })).toBe(200);
+    await save({});
+    expect(await sql`select 1 from stages`).toHaveLength(1);
     await call("people/pledge", { id: await idOf("Dean"), pence: 500 }, jo);
-    expect((await call("people/save", { ...goal, goal: "Eat a cake" }, dean)).status).toBe(409);
+    for (const change of [{ goal: "Eat a cake" }, stage({ target: "Walk 1k" }), stage({ startsOn: inDays(0) }), stage({ n: 2 })]) expect(await save(change)).toBe(409);
     const due = async () => (await list()).people[0].due;
-    await call("people/save", { ...goal, due: inDays(300) }, dean);
-    expect(await due()).toBe(goal.due);
-    for (let i = 0; i < 3; i++) await call("people/save", { ...goal, paused: true }, dean);
-    await call("people/save", { ...goal, paused: false }, dean);
-    await call("people/save", { ...goal, paused: true }, dean);
-    expect(await due()).toBe(inDays(130));
+    expect(await due()).toBe(inDays(50));
+    for (const paused of [true, true, false, true]) expect(await save({ paused })).toBe(200);
+    expect(await due()).toBe(inDays(64));
   });
 
-  test("no backing someone who's finished or out of time, and no goals over a year", async () => {
+  test("finishing a stage opens the next one with an empty pot", async () => {
     const [dean, jo] = [await join("Dean"), await join("Jo")];
-    expect((await call("people/save", { ...goal, due: inDays(500) }, dean)).status).toBe(400);
-    await call("people/save", { ...goal, claim: { proof: "See https://results.example.com/me", on: inDays(0) } }, dean);
+    await call("people/save", goal, dean);
     const id = await idOf("Dean");
-    expect((await call("people/pledge", { id, pence: 5 }, jo)).status).toBe(409);
-    await call("people/save", { ...goal, due: inDays(-120) }, dean);
-    expect((await call("people/pledge", { id, pence: 5 }, jo)).status).toBe(409);
-    await call("people/save", { ...goal, due: inDays(-20) }, dean);
-    expect((await call("people/pledge", { id, pence: 5 }, jo)).status).toBe(200);
+    await call("people/pledge", { id, pence: 500 }, jo);
+    await call("people/save", { ...goal, paused: true, claim: { proof: "See https://results.example.com/me", on: inDays(0) } }, dean);
+    expect((await call("people/pledge", { id, pence: 500 }, jo)).status).toBe(409);
+    expect((await call("people/save", { ...goal, stage: { n: 2, target: "Run 10k", startsOn: inDays(0) } }, dean)).status).toBe(200);
+    expect((await list(jo)).people[0]).toMatchObject({ stage: 2, target: "Run 10k", past: [{ n: 1, target: "Run 5k" }], pence: 0, mine: 0, due: inDays(60), claim: null });
+    expect((await list(dean)).me).toMatchObject({ stage: 2, backers: [] });
+    expect((await call("people/pledge", { id, pence: 300 }, jo)).status).toBe(200);
+    expect((await list()).people[0].pence).toBe(300);
+    expect((await sql`select sum(pence)::int as n from practice_pledges`)[0].n).toBe(800);
+  });
+
+  test("no backing once a stage has run out, though a week late is fine", async () => {
+    const [dean, jo] = [await join("Dean"), await join("Jo")];
+    const started = (days: number) => call("people/save", { ...goal, stage: { ...goal.stage, startsOn: inDays(-days) } }, dean);
+    expect((await started(-90)).status).toBe(400);
+    await started(68);
+    const id = await idOf("Dean");
+    expect((await call("people/pledge", { id, pence: 500 }, jo)).status).toBe(409);
+    await started(67);
+    expect((await list()).people).toHaveLength(1);
+    await call("people/save", { ...goal, stage: { n: 2, target: "Run 6k", startsOn: inDays(-67) } }, dean);
+    expect((await call("people/pledge", { id, pence: 500 }, jo)).status).toBe(200);
   });
 
   test("keeps abuse and contact details off the list", async () => {
@@ -169,7 +185,7 @@ describe.skipIf(!url)("accounts and the list", () => {
     await call("people/block", { id }, jo);
     expect((await list(jo)).people).toHaveLength(0);
     expect((await list(dean)).people).toHaveLength(0);
-    expect((await call("people/pledge", { id, pence: 5 }, jo)).status).toBe(409);
+    expect((await call("people/pledge", { id, pence: 500 }, jo)).status).toBe(409);
     for (const t of [sam, sam, kim]) await call("people/report", { id, reason: "fake" }, t);
     expect((await list()).people.map((p) => p.name)).toContain("Dean");
     await call("people/report", { id, reason: "rude" }, jo);
@@ -185,9 +201,9 @@ describe.skipIf(!url)("accounts and the list", () => {
   test("deleting an account takes everything with it", async () => {
     const [dean, jo] = [await join("Dean"), await join("Jo")];
     await call("people/save", goal, dean);
-    await call("people/pledge", { id: await idOf("Dean"), pence: 5 }, jo);
+    await call("people/pledge", { id: await idOf("Dean"), pence: 500 }, jo);
     expect((await call("account/delete", {}, dean)).status).toBe(200);
-    expect((await sql`select (select count(*) from goals)::int + (select count(*) from practice_pledges)::int as n`)[0].n).toBe(0);
+    expect((await sql`select (select count(*) from goals)::int + (select count(*) from stages)::int + (select count(*) from practice_pledges)::int as n`)[0].n).toBe(0);
     expect(await sql`select name from users`).toEqual([{ name: "Jo" }]);
     expect((await list(dean)).status).toBe(401);
   });

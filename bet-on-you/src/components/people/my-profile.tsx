@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { LIVE, useLive, usePeople, useSignedUp } from "@/lib/live";
 import { buzz } from "@/lib/native";
 import { play } from "@/lib/sound";
-import { clock, endingFor, PAUSE_DAYS, pounds, PROFILE_QUESTIONS, profileReady, split, type Profile } from "@/lib/people";
+import { clock, endingFor, nextStage, PAUSE_DAYS, pounds, PROFILE_QUESTIONS, profileReady, split, STAGE_DAYS, type Profile } from "@/lib/people";
 import { useGame } from "@/lib/store";
 import { useGameView } from "@/lib/use-game-view";
 import { PreviewNote } from "./people-list";
@@ -24,13 +24,13 @@ import { useBackers } from "./use-people-sync";
 export function MyProfile() {
   const { profile, saveProfile } = useGame();
   const me = useMe();
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<"answers" | "next" | null>(null);
   const [joining, setJoining] = useState(false);
   const live = useLive();
   const signedUp = useSignedUp();
   const { me: onServer, saveError } = usePeople();
   const listed = !!profile?.listed && (!LIVE || signedUp);
-  if (!me || !profile || editing) return <Questions onDone={() => { setEditing(false); window.scrollTo({ top: 0 }); }} />;
+  if (!me || !profile || editing) return <Questions next={editing === "next"} onDone={() => { setEditing(null); window.scrollTo({ top: 0 }); }} />;
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -47,9 +47,16 @@ export function MyProfile() {
       </Dialog>
       {listed && <Backers />}
       <Claim name={me.name} pot={me.pot} daysLeft={me.daysLeft} profile={profile} />
+      {(profile.claim || endingFor(me.daysLeft) === "gone") && (
+        <section className="mt-5 rounded-xl bg-pop lip-[var(--pop-lip)] p-5 text-chalk">
+          <h2 className="text-3xl">Ready for stage {me.stage + 1}?</h2>
+          <p className="mt-2">Say what you&apos;ll do next and a new pot opens for {STAGE_DAYS} days.</p>
+          <Button variant="outline" className="mt-4" onClick={() => { setEditing("next"); window.scrollTo({ top: 0 }); }}>Set my next stage</Button>
+        </section>
+      )}
       {!profile.claim && !profile.paused && endingFor(me.daysLeft) !== "gone" && <Pause onPause={() => saveProfile({ ...profile, paused: true })} />}
-      {profile.paused && <p className="mt-5 text-chalk-dim">You&apos;ve used your {PAUSE_DAYS}-day pause.</p>}
-      <Button variant="outline" className="mt-5" onClick={() => setEditing(true)}>Change my answers</Button>
+      {profile.paused && <p className="mt-5 text-chalk-dim">You&apos;ve used this stage&apos;s {PAUSE_DAYS}-day pause.</p>}
+      <Button variant="outline" className="mt-5" onClick={() => setEditing("answers")}>Change my answers</Button>
       <PreviewNote />
     </div>
   );
@@ -100,7 +107,7 @@ function Claim({ name, pot, daysLeft, profile }: { name: string; pot: number; da
         </form>
       ) : (
         <>
-          <p className="mt-2 mb-4">{theirs ? `Show your proof and ${pounds(theirs)} is yours. ${clock(daysLeft, pot)}.` : cause ? `Your ${pounds(cause)} went to a good cause, but the goal is still yours. Finish it anyway.` : "Show your proof and shout about it."}</p>
+          <p className="mt-2 mb-4">{theirs ? `Show your proof and ${pounds(theirs)} is yours. ${clock(daysLeft, pot)}.` : cause ? `Your ${pounds(cause)} went to a good cause, but the goal is still yours.` : "Show your proof and shout about it."}</p>
           <Button variant="paper" size="lg" className="w-full" onClick={() => setOpen(true)}>I&apos;ve done it</Button>
         </>
       )}
@@ -114,7 +121,7 @@ function Pause({ onPause }: { onPause: () => void }) {
   return (
     <section className="mt-5 panel p-5">
       <h2 className="text-3xl">Ill or hurt?</h2>
-      <p className="mt-2">Stop the clock for {PAUSE_DAYS} days. You can do it once, so save it for when you need it.</p>
+      <p className="mt-2">Stop the clock for {PAUSE_DAYS} days. You get one each stage, so save it for when you need it.</p>
       {sure ? (
         <div className="mt-3 flex flex-wrap gap-2"><Button onClick={onPause}>Yes, use my pause</Button><Button variant="outline" onClick={() => setSure(false)}>Keep it</Button></div>
       ) : (
@@ -124,20 +131,31 @@ function Pause({ onPause }: { onPause: () => void }) {
   );
 }
 
-function Questions({ onDone }: { onDone: () => void }) {
-  const { profile, saveProfile } = useGame();
+function Questions({ next, onDone }: { next: boolean; onDone: () => void }) {
+  const { profile, saveProfile, today } = useGame();
+  const me = useMe();
   const { active } = useGameView();
   const [draft, setDraft] = useState<Profile>(() => {
     const p = profile ?? { goalId: "", scares: "", why: "", proof: "", help: "", listed: false };
     return active.some((g) => g.id === p.goalId) ? p : { ...p, goalId: active[0]?.id ?? "" };
   });
   const goal = active.find((g) => g.id === draft.goalId);
+  const n = next || !profile?.stage ? (profile?.stage?.n ?? 0) + 1 : profile.stage.n;
+  const [target, setTarget] = useState(next ? "" : (profile?.stage?.target ?? ""));
+  // People backed this goal and this stage, so neither can be swapped until it's over.
+  const locked = !next && !!me?.pot;
+  const ready = profileReady(draft) && target.trim().length >= 3;
+  const save = () => {
+    if (!next && profile?.stage) return saveProfile({ ...draft, stage: { ...profile.stage, target: target.trim() } });
+    const startsOn = goal && goal.startsOn > today ? goal.startsOn : today;
+    saveProfile(nextStage(draft, target.trim(), startsOn, me ? split(me.pot, endingFor(me.daysLeft)).theirs : 0));
+  };
   return (
-    <form className="mx-auto max-w-2xl" onSubmit={(e) => { e.preventDefault(); if (!profileReady(draft)) return; saveProfile(draft); buzz("win"); onDone(); }}>
+    <form className="mx-auto max-w-2xl" onSubmit={(e) => { e.preventDefault(); if (!ready) return; save(); buzz("win"); onDone(); }}>
       <Drip mood="wow" className="float-right w-24 sm:w-32" />
-      <h1 className="text-5xl sm:text-6xl">Your ultimate goal</h1>
-      <p className="mt-3 text-lg text-chalk-dim">The one that scares you. Tell people about it, and give them a reason to back you.</p>
-      {active.length > 1 ? (
+      <h1 className="text-5xl sm:text-6xl">{next ? `Stage ${n}` : "Your ultimate goal"}</h1>
+      <p className="mt-3 text-lg text-chalk-dim">{next ? "One more stretch towards the big one, with a fresh pot." : "The one that scares you. Tell people about it, and give them a reason to back you."}</p>
+      {active.length > 1 && !next && !locked ? (
         <div className="clear-both pt-6">
           <p className="mb-2 font-bold">Which one is it?</p>
           <Choice label="Ultimate goal" value={draft.goalId} onChange={(goalId) => setDraft({ ...draft, goalId })} options={active.map((g) => ({ value: g.id, label: g.title }))} />
@@ -145,14 +163,19 @@ function Questions({ onDone }: { onDone: () => void }) {
       ) : (
         <p className="clear-both pt-6 font-heading text-4xl leading-none text-hot wrap-break-word">{goal?.title}</p>
       )}
-      {PROFILE_QUESTIONS.map(({ key, ask, hint }) => (
+      <div className="mt-6">
+        <Label htmlFor="target" className="mb-2 block text-base font-bold">What will you have done in {STAGE_DAYS} days?</Label>
+        <Textarea id="target" value={target} maxLength={120} disabled={locked} aria-describedby="target-help" placeholder={goal?.road?.[Math.min(n - 1, 2)] ?? "Run 5k without stopping"} onChange={(e) => setTarget(e.target.value)} className="bg-felt" />
+        <p id="target-help" className="mt-2 text-sm text-chalk-dim">{locked ? "People have backed this, so it can't change until the stage is over." : `This is stage ${n}. Pick something you can prove. Each stage has its own pot.`}</p>
+      </div>
+      {PROFILE_QUESTIONS.filter(({ key }) => !next || key === "proof").map(({ key, ask, hint }) => (
         <div key={key} className="mt-6">
           <Label htmlFor={key} className="mb-2 block text-base font-bold">{ask}</Label>
           <Textarea id={key} value={draft[key]} maxLength={140} placeholder={hint} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} className="bg-felt" />
         </div>
       ))}
-      <p className="mt-5 text-chalk-dim">Nobody else sees this until you go on the list.</p>
-      <Button type="submit" size="lg" className="mt-4 w-full" disabled={!profileReady(draft)}>Save my profile</Button>
+      <p className="mt-5 text-chalk-dim">{draft.listed ? "You're on the list, so everyone will see this." : "Nobody else sees this until you go on the list."}</p>
+      <Button type="submit" size="lg" className="mt-4 w-full" disabled={!ready}>{next ? `Start stage ${n}` : "Save my profile"}</Button>
     </form>
   );
 }

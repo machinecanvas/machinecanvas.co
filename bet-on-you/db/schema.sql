@@ -36,24 +36,33 @@ create table if not exists goals (
   rung int not null,
   steps_done int not null,
   steps_left int not null,
-  due_on date not null,
-  paused boolean not null default false,
-  claim_proof text,
-  claim_on date,
   listed boolean not null default true,
   updated_at timestamptz not null default now()
 );
+
+-- A goal is backed one stage at a time. The newest row is the one that's on now.
+create table if not exists stages (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references users on delete cascade,
+  n int not null,
+  target text not null,
+  starts_on date not null,
+  due_on date not null,
+  paused boolean not null default false,
+  claim_proof text,
+  claim_on date
+);
+create index if not exists stages_user on stages (user_id, id desc);
 
 -- Practice money while the app is tested. No payment is ever taken for a row here.
 create table if not exists practice_pledges (
   id bigint generated always as identity primary key,
   backer_id uuid not null references users on delete cascade,
-  person_id uuid not null references users on delete cascade,
-  pence bigint not null check (pence between 1 and 100000000),
-  created_at timestamptz not null default now(),
-  check (backer_id <> person_id)
+  stage_id bigint not null references stages on delete cascade,
+  pence bigint not null check (pence between 200 and 99999900),
+  created_at timestamptz not null default now()
 );
-create index if not exists pledges_person on practice_pledges (person_id);
+create index if not exists pledges_stage on practice_pledges (stage_id);
 create index if not exists pledges_backer on practice_pledges (backer_id);
 
 create table if not exists blocks (

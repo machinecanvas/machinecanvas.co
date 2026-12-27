@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { ask, sayWhy, useLive, usePeople } from "@/lib/live";
-import { backedGoal, daysTo, dueDate, SAMPLE_BACKERS } from "@/lib/people";
+import { SAMPLE_BACKERS } from "@/lib/people";
 import { useGame } from "@/lib/store";
 import { useGameView } from "@/lib/use-game-view";
 
@@ -21,10 +21,10 @@ export function usePeopleSync() {
   }, [live, token, today]);
 
   const mine = odds.find((o) => o.goal.id === profile?.goalId);
-  const entry = live && token && profile?.listed && mine
+  const entry = live && token && profile?.listed && profile.stage && mine
     ? JSON.stringify({
-        goal: backedGoal(mine.goal).slice(0, 120), scares: profile.scares, why: profile.why, proof: profile.proof, help: profile.help, hat,
-        rung: mine.price.rung, done: mine.done, left: mine.left, due: dueDate(mine.goal), paused: !!profile.paused, claim: profile.claim ?? null,
+        goal: mine.goal.title.slice(0, 120), stage: profile.stage, scares: profile.scares, why: profile.why, proof: profile.proof, help: profile.help, hat,
+        rung: mine.price.rung, done: mine.done, left: mine.left, paused: !!profile.paused, claim: profile.claim ?? null,
       })
     : null;
   useEffect(() => {
@@ -42,16 +42,11 @@ export function usePeopleSync() {
   }, [leaving]);
 }
 
-/** Who's behind you, in pounds. */
+/** Who's behind this stage, in pounds. A new stage starts with nobody. */
 export function useBackers() {
   const live = useLive();
   const me = usePeople((s) => s.me);
-  return live ? (me?.backers ?? []).map((b) => ({ name: b.name, amount: b.pence / 100 })) : SAMPLE_BACKERS;
-}
-
-/** The server holds the date once someone's been backed, so it wins. */
-export function useDaysLeft(fallback: () => number, on: string) {
-  const live = useLive();
-  const due = usePeople((s) => s.me?.due);
-  return live && due ? daysTo(due, on) : fallback();
+  const stage = useGame((s) => s.profile?.stage?.n);
+  if (!live) return stage === 1 ? SAMPLE_BACKERS : [];
+  return (me && me.stage === stage ? me.backers : []).map((b) => ({ name: b.name, amount: b.pence / 100 }));
 }
