@@ -34,6 +34,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:app
+        env:
+          # The AI server, from bet-on-you-ai.yml. An address, not a secret.
+          NEXT_PUBLIC_API_URL: https://bet-on-you-ai.vercel.app
       # A tar keeps the links between folders that Xcode follows.
       - run: tar -czf "$RUNNER_TEMP/project.tgz" ios node_modules/@capacitor/{ios,geolocation,haptics,local-notifications,preferences}
       - uses: actions/upload-artifact@v6
