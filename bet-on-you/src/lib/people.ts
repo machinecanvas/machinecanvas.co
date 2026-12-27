@@ -44,8 +44,9 @@ export const daysTo = (due: DateKey, on: DateKey) => diffDays(on, due);
 
 /** Who gets what, in pounds. Anything they don't get goes to the good cause. */
 export function split(pot: number, ending: Ending) {
-  const theirs = ending === "full" ? pot : ending === "half" ? pot / 2 : 0;
-  return { theirs, cause: pot - theirs };
+  // An odd penny goes to the person who did the work.
+  const theirs = ending === "full" ? pot : ending === "half" ? Math.ceil(Math.round(pot * 100) / 2) / 100 : 0;
+  return { theirs, cause: addPounds(pot, -theirs) };
 }
 
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
@@ -82,7 +83,21 @@ export interface Person extends Pick<Profile, Answer> {
   daysLeft: number;
 }
 
+/** The quick picks. Anything from a penny to a million can be typed in. */
 export const AMOUNTS = [2, 5, 10, 20, 50];
+export const LEAST = 0.01;
+export const MOST = 1_000_000;
+
+/** Reads an amount as someone types it: "£1,250.50", "5" or ".01". Null if it isn't money or is out of range. */
+export function readPounds(text: string): number | null {
+  const t = text.replace(/[£,\s]/g, "");
+  if (!/^(\d+\.?\d{0,2}|\.\d{1,2})$/.test(t)) return null;
+  const n = Number(t);
+  return n >= LEAST && n <= MOST ? n : null;
+}
+
+/** Adds money without stray fractions of a penny. */
+export const addPounds = (a: number, b: number) => Math.round((a + b) * 100) / 100;
 
 const person = (id: string, name: string, goal: string, hat: HatId | null, chance: number, done: number, left: number, pot: number, backers: number, daysLeft: number, scares: string, why: string, proof: string, help: string): Person =>
   ({ id, name, goal, hat, price: priceFor(chance), done, left, pot, backers, daysLeft, scares, why, proof, help });
@@ -118,7 +133,7 @@ export const SAMPLE_BACKERS = [{ name: "Priya", amount: 20 }, { name: "Dean", am
 export const SAMPLE_POT = SAMPLE_BACKERS.reduce((n, b) => n + b.amount, 0);
 
 /** Adds what this person has put behind them. */
-export const withPledge = (p: Person, pledge = 0): Person => (pledge ? { ...p, pot: p.pot + pledge, backers: p.backers + 1 } : p);
+export const withPledge = (p: Person, pledge = 0): Person => (pledge ? { ...p, pot: addPounds(p.pot, pledge), backers: p.backers + 1 } : p);
 
-export const pounds = (n: number) => `£${n.toLocaleString("en-GB", { minimumFractionDigits: n % 1 ? 2 : 0 })}`;
+export const pounds = (n: number) => `£${n.toLocaleString("en-GB", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 export const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;

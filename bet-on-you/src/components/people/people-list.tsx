@@ -9,9 +9,11 @@ import { Drip } from "@/components/drip/drip";
 import { PageHeader } from "@/components/shell/page-header";
 import { PeopleTabs } from "@/components/shell/tabs";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { buzz } from "@/lib/native";
-import { AMOUNTS, endingFor, inOrder, LATE_DAYS, ORDERS, pounds, SAMPLE_FINISHED, SAMPLE_PEOPLE, split, withPledge, type Order, type Person } from "@/lib/people";
+import { addPounds, AMOUNTS, endingFor, inOrder, LATE_DAYS, LEAST, MOST, ORDERS, pounds, readPounds, SAMPLE_FINISHED, SAMPLE_PEOPLE, split, withPledge, type Order, type Person } from "@/lib/people";
 import { useGame } from "@/lib/store";
 import { PersonCard } from "./person-card";
 import { useMe } from "./use-me";
@@ -28,7 +30,7 @@ export function PeopleList() {
   const everyone = inOrder([...SAMPLE_PEOPLE.map((p) => withPledge(p, pledges[p.id])), ...(me && listed ? [me] : [])], order);
   const open = everyone.find((p) => p.id === openId);
   const show = (id: string | null) => { setOpen(id); window.scrollTo({ top: 0 }); };
-  const promised = Object.values(pledges).reduce((a, b) => a + b, 0);
+  const promised = Object.values(pledges).reduce(addPounds, 0);
 
   if (open) return <Backing key={open.id} person={open} pledge={pledges[open.id] ?? 0} onBack={() => show(null)} />;
 
@@ -97,7 +99,9 @@ function Row({ person: p, mine, pledge, onOpen }: { person: Person; mine: boolea
 
 function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number; onBack: () => void }) {
   const setPledge = useGame((s) => s.pledge);
-  const [amount, setAmount] = useState(5);
+  const [typed, setTyped] = useState("5");
+  const picked = readPounds(typed);
+  const amount = picked ?? 0;
   const [cheer, setCheer] = useState(false);
   const late = endingFor(p.daysLeft) === "half";
   const [checking, setChecking] = useState(false);
@@ -116,8 +120,14 @@ function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number
         )}
         <h2 className="clear-both text-4xl">{pledge ? "Add a bit more" : `Back ${p.name}`}</h2>
         <p className="mt-2 mb-4">{late ? `${p.name} is running late, so half goes to them if they finish and half to a good cause.` : `${p.name} gets it if they make it. If not, it goes to a good cause.`}</p>
-        <Choice label="How much" value={amount} onChange={setAmount} options={AMOUNTS.map((n) => ({ value: n, label: pounds(n) }))} className="*:data-checked:border-steel *:data-checked:bg-steel *:data-checked:text-chalk *:hover:bg-slip-shade" />
-        <Button variant="paper" size="lg" className="mt-5 w-full" onClick={() => setChecking(true)}>Add {pounds(amount)}</Button>
+        <Choice label="How much" value={amount} onChange={(n) => setTyped(String(n))} options={AMOUNTS.map((n) => ({ value: n, label: pounds(n) }))} className="*:data-checked:border-steel *:data-checked:bg-steel *:data-checked:text-chalk *:hover:bg-slip-shade" />
+        <Label htmlFor="amount" className="mt-5 mb-2 block text-base font-bold">Or type any amount</Label>
+        <div className="relative">
+          <span className="absolute inset-y-0 left-4 grid place-items-center font-heading text-3xl text-chalk" aria-hidden>£</span>
+          <Input id="amount" inputMode="decimal" autoComplete="off" maxLength={14} value={typed} onChange={(e) => setTyped(e.target.value)} aria-invalid={picked === null} aria-describedby="amount-help" className="h-14 bg-felt pl-10 font-heading text-3xl text-chalk md:text-3xl" />
+        </div>
+        <p id="amount-help" className="mt-2 text-slip-dim" role="status">{typed.trim() && picked === null ? "That needs to be an amount from 1p to £1,000,000." : `Anything from ${LEAST * 100}p to ${pounds(MOST)}.`}</p>
+        <Button variant="paper" size="lg" className="mt-4 w-full" disabled={picked === null} onClick={() => setChecking(true)}>{picked === null ? "Add" : `Add ${pounds(amount)}`}</Button>
       </section>
       <PreviewNote />
       <Dialog open={checking} onOpenChange={setChecking}>

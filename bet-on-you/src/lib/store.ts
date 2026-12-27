@@ -8,7 +8,7 @@ import { demoState } from "./demo";
 import { accaFor, dayProgress, fillDays, rebuildDay, settleVouchers, type Days } from "./engine";
 import { activeRitual, advance, type Ritual } from "./ritual";
 import { REWARD_ICONS } from "./types";
-import type { Profile } from "./people";
+import { addPounds, type Profile } from "./people";
 import { levelFor, pointsFor, type HatId } from "./points";
 import type { Reward, DateKey, Goal, Rewards, Rules, Settings, Sign, Voucher } from "./types";
 
@@ -235,7 +235,7 @@ export const useGame = create<GameState>()(
       countAiPlan: () => set((s) => ({ aiPlans: [...s.aiPlans.filter((d) => d > addDays(s.today, -30)), s.today] })),
       saveProfile: (profile) => set({ profile }),
       pledge: (personId, pounds) =>
-        set((s) => ({ pledges: { ...s.pledges, [personId]: (s.pledges[personId] ?? 0) + pounds } })),
+        set((s) => ({ pledges: { ...s.pledges, [personId]: addPounds(s.pledges[personId] ?? 0, pounds) } })),
       arm: (arming) => set({ arming }),
       dismissWin: () => set({ win: null }),
       open: () => set((s) => ({ openedOn: s.today })),

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { backedGoal, daysTo, dueDate, endingFor, inOrder, LATE_DAYS, pounds, profileReady, SAMPLE_PEOPLE, split, withPledge } from "./people";
+import { addPounds, backedGoal, daysTo, dueDate, endingFor, inOrder, LATE_DAYS, pounds, profileReady, readPounds, SAMPLE_PEOPLE, split, withPledge } from "./people";
 
 const ids = (order: Parameters<typeof inOrder>[1]) => inOrder(SAMPLE_PEOPLE, order).map((p) => p.name);
 
@@ -36,4 +36,16 @@ test("money never waits past a year, and a pause adds thirty days", () => {
   expect(daysTo(dueDate({ ...goal, months: 3 }, true), dueDate({ ...goal, months: 3 }))).toBe(30);
   expect(backedGoal({ ...goal, months: 24 })).toBe("Save half");
   expect(backedGoal({ ...goal, months: 12 })).toBe("Buy a home");
+});
+
+test("any amount from a penny to a million can be typed", () => {
+  expect(["0.01", ".5", "5", "£1,250.50", "1,000,000", "10."].map(readPounds)).toEqual([0.01, 0.5, 5, 1250.5, 1_000_000, 10]);
+  expect(["", "0", "0.001", "1000000.01", "-5", "abc", "1e3", "1.2.3"].map(readPounds)).toEqual(Array(8).fill(null));
+});
+
+test("pennies add up, and an odd one goes to the person", () => {
+  expect(addPounds(0.1, 0.2)).toBe(0.3);
+  expect(split(0.01, "half")).toEqual({ theirs: 0.01, cause: 0 });
+  expect(split(20.05, "half")).toEqual({ theirs: 10.03, cause: 10.02 });
+  expect(pounds(1_000_000)).toBe("£1,000,000");
 });
