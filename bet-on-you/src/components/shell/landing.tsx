@@ -41,6 +41,8 @@ export function Landing() {
               <Button size="lg" variant="ghost" className="border-slip-ink hover:bg-slip-shade hover:text-slip-ink" onClick={() => { loadDemo(); router.push("/"); }}>See a demo</Button>
             )}
           </div>
+          <Link href="/people" className="mt-5 inline-flex min-h-11 items-center text-lg font-bold underline underline-offset-4">Just looking? See who&apos;s going for it</Link>
+          <p className="mt-2 text-slip-dim">Your goal is free for 14 days, then £1.99 a month. Looking is always free, and backing only costs what you give.</p>
         </div>
 
         <div className="relative mx-auto mt-28 w-full max-w-sm rotate-3" style={PAPER} aria-hidden>

@@ -8,7 +8,7 @@ import { Confetti } from "@/components/drip/confetti";
 import { Drip } from "@/components/drip/drip";
 import { PageHeader } from "@/components/shell/page-header";
 import { PeopleTabs } from "@/components/shell/tabs";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -16,11 +16,24 @@ import { buzz } from "@/lib/native";
 import { addPounds, AMOUNTS, endingFor, inOrder, LATE_DAYS, LEAST, MOST, ORDERS, pounds, readPounds, SAMPLE_FINISHED, SAMPLE_PEOPLE, split, withPledge, type Order, type Person } from "@/lib/people";
 import { useGame } from "@/lib/store";
 import { PersonCard } from "./person-card";
+import { SignUp } from "./sign-up";
 import { useMe } from "./use-me";
 
 export const PreviewNote = () => <p className="mt-5 text-sm text-chalk-dim" role="note">Preview: sample people, and no real money moves.</p>;
 
+/** For people who came to look or to back someone, and haven't got a goal of their own here. */
+const YourTurn = () => (
+  <section className="mt-5 rounded-xl bg-pop lip-[var(--pop-lip)] p-5 text-chalk">
+    <h2 className="text-3xl">What&apos;s your scary goal?</h2>
+    <p className="mt-2">Put it out there and see who gets behind you. Your first 14 days are free.</p>
+    <Link href="/setup" className={buttonVariants({ variant: "outline", className: "mt-4" })}>Go for mine</Link>
+  </section>
+);
+
+const useChasing = () => useGame((s) => s.goals.some((g) => !g.archived));
+
 export function PeopleList() {
+  const chasing = useChasing();
   const pledges = useGame((s) => s.pledges);
   const listed = useGame((s) => s.profile?.listed);
   const me = useMe();
@@ -36,7 +49,7 @@ export function PeopleList() {
 
   return (
     <>
-      <PeopleTabs />
+      {chasing && <PeopleTabs />}
       <PageHeader title="Goals that scare people">Back someone and give them a reason to finish. Win or lose, your money does good.</PageHeader>
       <Choice label="Order" value={order} onChange={setOrder} options={ORDERS} />
       {promised > 0 && <p className="mt-4 font-bold">You&apos;ve put {pounds(promised)} behind people.</p>}
@@ -47,6 +60,7 @@ export function PeopleList() {
           </li>
         ))}
       </ul>
+      {!chasing && <YourTurn />}
       <HowItWorks />
       <section className="mt-8">
         <h2 className="text-3xl">How it turned out</h2>
@@ -99,6 +113,8 @@ function Row({ person: p, mine, pledge, onOpen }: { person: Person; mine: boolea
 
 function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number; onBack: () => void }) {
   const setPledge = useGame((s) => s.pledge);
+  const signedUp = useGame((s) => !!s.account);
+  const chasing = useChasing();
   const [typed, setTyped] = useState("5");
   const picked = readPounds(typed);
   const amount = picked ?? 0;
@@ -129,9 +145,11 @@ function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number
         <p id="amount-help" className="mt-2 text-slip-dim" role="status">{typed.trim() && picked === null ? "That needs to be an amount from 1p to £1,000,000." : `Anything from ${LEAST * 100}p to ${pounds(MOST)}.`}</p>
         <Button variant="paper" size="lg" className="mt-4 w-full" disabled={picked === null} onClick={() => setChecking(true)}>{picked === null ? "Add" : `Add ${pounds(amount)}`}</Button>
       </section>
+      {pledge > 0 && !chasing && <YourTurn />}
       <PreviewNote />
       <Dialog open={checking} onOpenChange={setChecking}>
         <DialogContent className="p-6">
+          {!signedUp ? <SignUp why={`Back ${p.name}`} onClose={() => setChecking(false)} /> : <>
           <DialogTitle className="pr-10">{pounds(amount)} for {p.name}</DialogTitle>
           <DialogDescription className="text-base text-chalk">For &quot;{p.goal}&quot;.</DialogDescription>
           <ul className="grid list-disc gap-2 pl-5 text-base">
@@ -142,6 +160,7 @@ function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number
           <p className="text-base text-muted-foreground">A licensed payment company will take the card payment here. Nothing is charged in this preview.</p>
           <Button size="lg" onClick={() => { setPledge(p.id, amount); setChecking(false); setCheer(true); buzz("win"); }}>Pay {pounds(amount)}</Button>
           <Button variant="outline" onClick={() => setChecking(false)}>Not now</Button>
+          </>}
         </DialogContent>
       </Dialog>
     </div>

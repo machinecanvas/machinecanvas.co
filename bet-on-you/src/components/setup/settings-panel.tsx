@@ -20,7 +20,7 @@ import { RewardEditor, rewardsAreValid } from "./reward-editor";
 
 export function SettingsPanel() {
   const router = useRouter();
-  const { settings, rewards: savedRewards, rules: savedRules, saveRewards, archiveGoal, updateSettings, reset } = useGame();
+  const { settings, account, rewards: savedRewards, rules: savedRules, saveRewards, archiveGoal, updateSettings, reset } = useGame();
   const { active, today } = useGameView();
   const [editing, setEditing] = useState<Goal | null>(null);
   const [confirm, setConfirm] = useState<{ title: string; body: string; action: string; run: () => void } | null>(null);
@@ -31,6 +31,7 @@ export function SettingsPanel() {
         <h2 className="text-3xl">You</h2>
         <Label htmlFor="name" className="mt-3 mb-2 block text-base font-bold">First name</Label>
         <Input id="name" value={settings.name} maxLength={24} autoComplete="given-name" onChange={(e) => updateSettings({ name: e.target.value })} className="max-w-sm bg-felt" />
+        {account && <p className="mt-3 wrap-anywhere text-chalk-dim">Signed up with {account.email}.</p>}
       </section>
 
       <section>
@@ -74,9 +75,9 @@ export function SettingsPanel() {
       )}
 
       <section>
-        <h2 className="text-3xl">Free and Plus</h2>
-        <p className="mt-2 text-chalk-dim">One dream is free, for good. Plus is for more dreams, and you can pay once instead of subscribing.</p>
-        <Link href="/plus" className={buttonVariants({ variant: "outline", className: "mt-3" })}>See what&apos;s in each</Link>
+        <h2 className="text-3xl">What it costs</h2>
+        <p className="mt-2 text-chalk-dim">Your goal is free for 14 days, then £1.99 a month or £12.99 a year. Looking is always free, and backing only costs what you give.</p>
+        <Link href="/plus" className={buttonVariants({ variant: "outline", className: "mt-3" })}>See prices</Link>
       </section>
 
       <section>
@@ -88,7 +89,7 @@ export function SettingsPanel() {
             <p className="mt-1 text-sm text-chalk-dim">Sends Anthropic your goal, your answers to the quick questions, and the time you can give, only when you tap Make my plan. Never your name, rewards, evidence or history. Anthropic may keep it for 30 days.</p>
           </div>
         )}
-        <Button variant="destructive" className="mt-3" onClick={() => setConfirm({ title: "Clear everything?", body: "This deletes your goals, history, streak, payouts and evidence from this device. It can't be undone.", action: "Clear everything", run: () => { reset(); router.push("/"); } })}>Clear everything</Button>
+        <Button variant="destructive" className="mt-3" onClick={() => setConfirm({ title: "Clear everything?", body: "This deletes your goals, history, streak, payouts, evidence and sign-up details from this device. It can't be undone.", action: "Clear everything", run: () => { reset(); router.push("/"); } })}>Clear everything</Button>
       </section>
 
       <Dialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>

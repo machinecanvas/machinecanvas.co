@@ -29,11 +29,12 @@ export function Wordmark() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const isDemo = useGame((s) => s.isDemo);
+  const started = useGame((s) => s.goals.length > 0);
   const { today, active, ready, streak, odds } = useGameView();
 
   if (!today) return <div className="grid min-h-[calc(100dvh-env(safe-area-inset-top))] place-items-center" role="status" aria-label="Loading"><Wordmark /></div>;
   if (path === "/setup") return children;
-  if (!active.length && !["/payouts", "/form", "/settings", "/people"].includes(path)) return <Landing />;
+  if (!active.length && !["/payouts", "/form", "/settings", "/people", "/plus"].includes(path)) return <Landing />;
 
   return (
     <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
@@ -51,10 +52,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-[env(safe-area-inset-top)] z-30 bg-slip text-slip-ink">
           <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 lg:justify-end">
             <Link href="/" className="mr-auto lg:hidden"><Wordmark /></Link>
-            <Link href="/form" className="flex h-10 items-center gap-1.5 rounded-lg bg-slip-shade px-2.5" aria-label={`${streak} day streak`}>
-              <Flame streak={streak} className="size-5" />
-              <span className="figures text-2xl">{streak}</span>
-            </Link>
+            {started && (
+              <Link href="/form" className="flex h-10 items-center gap-1.5 rounded-lg bg-slip-shade px-2.5" aria-label={`${streak} day streak`}>
+                <Flame streak={streak} className="size-5" />
+                <span className="figures text-2xl">{streak}</span>
+              </Link>
+            )}
             {odds[0] && (
               <Link href="/form" className="flex h-10 items-center rounded-lg bg-slip-shade px-2.5" aria-label={`Your odds are ${odds[0].price.label}`}>
                 <span className="figures text-2xl text-steel">{odds[0].price.label}</span>

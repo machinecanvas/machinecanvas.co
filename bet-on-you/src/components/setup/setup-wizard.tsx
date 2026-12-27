@@ -23,6 +23,8 @@ import { HORIZONS, hoursBy } from "@/lib/road";
 import { cn } from "@/lib/utils";
 import { Flaps } from "@/components/board/price-board";
 import { Road } from "@/components/board/road";
+import { SignUpFields } from "@/components/people/sign-up";
+import { emailLooksRight } from "@/lib/account";
 import { CoachStyle, WakeUp } from "./about-you";
 import { AiPermission } from "./ai-permission";
 import { StretchEditor } from "./stretch-editor";
@@ -47,7 +49,9 @@ function Wizard({ onDone }: { onDone: () => void }) {
   const router = useRouter();
   const saved = useGame();
   const [draftName, setName] = useState<string | null>(null);
-  const name = draftName ?? (saved.isDemo ? "" : saved.settings.name);
+  const name = draftName ?? (saved.isDemo ? saved.account?.name ?? "" : saved.settings.name);
+  const [email, setEmail] = useState(saved.account?.email ?? "");
+  const [adult, setAdult] = useState(!!saved.account);
   // Someone adding another goal has already introduced themselves.
   const [at, setStep] = useState<number | null>(null);
   const step = at ?? (saved.isDemo || !saved.goals.length ? 0 : 1);
@@ -122,8 +126,8 @@ function Wizard({ onDone }: { onDone: () => void }) {
     onDone();
   };
 
-  const canGo = [name.trim().length > 0, goal.trim().length >= 3, !busy, !!plan && plan.statement.trim().length >= 3 && legsAreValid(plan.legs), rewardsAreValid(rewards), true][step];
-  const next = [() => go(1), toQuestions, compile, () => go(4), () => go(5), place][step];
+  const canGo = [name.trim().length > 0 && emailLooksRight(email) && adult, goal.trim().length >= 3, !busy, !!plan && plan.statement.trim().length >= 3 && legsAreValid(plan.legs), rewardsAreValid(rewards), true][step];
+  const next = [() => { saved.signUp(name, email); go(1); }, toQuestions, compile, () => go(4), () => go(5), place][step];
   const nextLabel = ["That's me", "Next", busy ? "Making your plan…" : "Make my plan", "Set my rewards", "Check the slip", "Place bet"][step];
 
   return (
@@ -145,9 +149,10 @@ function Wizard({ onDone }: { onDone: () => void }) {
           <>
             <Drip mood="cheer" className="float-right w-24 sm:w-32" />
             <h1 className="text-6xl sm:text-7xl">This one&apos;s about you</h1>
-            <p className="mt-3 max-w-[60ch] text-lg text-chalk-dim">Tell Drip who you are. No email and no password. It stays on this device.</p>
+            <p className="mt-3 max-w-[60ch] text-lg text-chalk-dim">Tell Drip who you are. No password, and your first 14 days are free.</p>
             <Label htmlFor="name" className="mt-8 mb-2 block text-base font-bold">Your first name</Label>
-            <Input id="name" value={name} maxLength={24} autoComplete="given-name" onChange={(e) => setName(e.target.value)} className="max-w-sm bg-felt" />
+            <Input id="name" value={name} maxLength={24} autoComplete="given-name" onChange={(e) => setName(e.target.value)} className="mb-5 max-w-sm bg-felt" />
+            <SignUpFields email={email} adult={adult} onEmail={setEmail} onAdult={setAdult} />
             <div className="mt-6"><CoachStyle /></div>
           </>
         )}

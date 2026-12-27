@@ -8,6 +8,7 @@ import { demoState } from "./demo";
 import { accaFor, dayProgress, fillDays, rebuildDay, settleVouchers, type Days } from "./engine";
 import { activeRitual, advance, type Ritual } from "./ritual";
 import { REWARD_ICONS } from "./types";
+import type { Account } from "./account";
 import { addPounds, type Profile } from "./people";
 import { levelFor, pointsFor, type HatId } from "./points";
 import type { Reward, DateKey, Goal, Rewards, Rules, Settings, Sign, Voucher } from "./types";
@@ -46,6 +47,9 @@ export interface GameData {
   profile: Profile | null;
   /** What they've put behind each person, in pounds. No real money moves yet. */
   pledges: Record<string, number>;
+  account: Account | null;
+  /** The day their free trial began, when they placed their first goal. */
+  trialStart: DateKey | null;
 }
 
 interface GameState extends GameData {
@@ -69,6 +73,7 @@ interface GameState extends GameData {
   arm: (since: number | null) => void;
   toggleNeed: (goalId: string, index: number) => void;
   countAiPlan: () => void;
+  signUp: (name: string, email: string) => void;
   saveProfile: (profile: Profile) => void;
   pledge: (personId: string, pounds: number) => void;
   seeMorning: () => void;
@@ -117,6 +122,8 @@ export const emptyGame = (): GameData => ({
   aiPlans: [],
   profile: null,
   pledges: {},
+  account: null,
+  trialStart: null,
 });
 
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -154,7 +161,9 @@ export const useGame = create<GameState>()(
 
       sync: () => {
         const today = toKey(new Date());
-        const { today: before, startDate, days, goals } = get();
+        const { today: before, startDate, days, goals, trialStart, isDemo } = get();
+        // Anyone who had a goal before there was a trial gets the full one.
+        if (goals.length && !trialStart && !isDemo) set({ trialStart: today });
         if (startDate && startDate <= today && !days[today]) {
           set({ today, days: fillDays(days, goals, startDate, today) });
         } else if (before !== today) {
@@ -164,7 +173,8 @@ export const useGame = create<GameState>()(
 
       placeGoal: (name, plan, raw, months, opening, startsOn, rewards, rules) => {
         // Placing your own goal clears the demo out of the way first.
-        const base = get().isDemo ? emptyGame() : get();
+        const { isDemo, account, pledges } = get();
+        const base = isDemo ? { ...emptyGame(), account, pledges } : get();
         const { today } = get();
         const goalId = newId();
         const goal: Goal = {
@@ -184,7 +194,7 @@ export const useGame = create<GameState>()(
         };
         const goals = [...base.goals, goal];
         const startDate = base.startDate && base.startDate < startsOn ? base.startDate : startsOn;
-        set({ ...base, settings: { ...get().settings, name }, aiPlans: get().aiPlans, goals, rewards, rules, startDate, isDemo: false, morningSeen: today, openedOn: today });
+        set({ ...base, settings: { ...get().settings, name }, aiPlans: get().aiPlans, goals, rewards, rules, startDate, trialStart: base.trialStart ?? startsOn, isDemo: false, morningSeen: today, openedOn: today });
         if (startDate <= today) set((s) => ({ days: fillDays(s.days, goals, startDate, today) }));
         set((s) => withGoals(s, goals));
       },
@@ -233,6 +243,8 @@ export const useGame = create<GameState>()(
       toggleNeed: (goalId, index) =>
         set((s) => ({ goals: s.goals.map((g) => (g.id === goalId ? { ...g, needs: g.needs?.map((n, i) => (i === index ? { ...n, got: !n.got } : n)) } : g)) })),
       countAiPlan: () => set((s) => ({ aiPlans: [...s.aiPlans.filter((d) => d > addDays(s.today, -30)), s.today] })),
+      signUp: (name, email) =>
+        set((s) => ({ account: { name: name.trim(), email: email.trim(), on: s.today }, settings: { ...s.settings, name: s.settings.name || name.trim() } })),
       saveProfile: (profile) => set({ profile }),
       pledge: (personId, pounds) =>
         set((s) => ({ pledges: { ...s.pledges, [personId]: addPounds(s.pledges[personId] ?? 0, pounds) } })),
@@ -267,7 +279,7 @@ export const useGame = create<GameState>()(
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
       loadDemo: () => set((s) => {
         const demo = { ...emptyGame(), ...demoState(s.today) };
-        return { ...demo, aiPlans: s.aiPlans, levelSeen: levelFor(pointsFor(demo, s.today)).level, hat: "party", settings: { ...demo.settings, aiConsent: s.settings.aiConsent } };
+        return { ...demo, account: s.account, pledges: s.pledges, aiPlans: s.aiPlans, levelSeen: levelFor(pointsFor(demo, s.today)).level, hat: "party", settings: { ...demo.settings, aiConsent: s.settings.aiConsent } };
       }),
       reset: () => set({ ...emptyGame(), win: null }),
     }),
@@ -291,8 +303,8 @@ export const useGame = create<GameState>()(
       },
       // Loaded by hand in AppProvider, after the server-rendered page has hydrated.
       skipHydration: true,
-      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen, aiPlans, profile, pledges }): GameData => ({
-        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen, aiPlans, profile, pledges,
+      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen, aiPlans, profile, pledges, account, trialStart }): GameData => ({
+        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen, aiPlans, profile, pledges, account, trialStart,
       }),
     },
   ),
