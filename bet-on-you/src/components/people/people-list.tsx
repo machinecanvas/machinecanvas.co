@@ -139,7 +139,7 @@ function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number
             {late ? <li>{p.name} is late, so they get half if they finish in the next {p.daysLeft + LATE_DAYS} days. The rest goes to a good cause.</li> : <li>On time, {p.name} gets all of it. Up to 3 months late, half. The rest goes to a good cause.</li>}
             <li>It&apos;s a gift, so you don&apos;t get it back.</li>
           </ul>
-          <p className="text-base text-muted-foreground">Stripe will take the card payment here. Nothing is charged in this preview.</p>
+          <p className="text-base text-muted-foreground">A licensed payment company will take the card payment here. Nothing is charged in this preview.</p>
           <Button size="lg" onClick={() => { setPledge(p.id, amount); setChecking(false); setCheer(true); buzz("win"); }}>Pay {pounds(amount)}</Button>
           <Button variant="outline" onClick={() => setChecking(false)}>Not now</Button>
         </DialogContent>
