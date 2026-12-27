@@ -45,6 +45,25 @@ jobs:
           path: ${{ runner.temp }}/project.tgz
           retention-days: 1
 
+  # A quick look at whether Apple accepts the key, without building anything. Started by the "apple-check" label.
+  key:
+    if: github.event.label.name == 'apple-check' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: testflight
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Ask Apple
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          APPLE_ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+        run: node bet-on-you/scripts/check-apple.mjs
+
   upload:
     needs: bundle
     runs-on: macos-26
