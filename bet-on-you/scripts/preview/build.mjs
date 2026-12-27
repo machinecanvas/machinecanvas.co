@@ -11,7 +11,7 @@ await build({
   root: here,
   publicDir: false,
   logLevel: "error",
-  define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_API_URL": '""' },
+  define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_API_URL": '""', "process.env.NEXT_PUBLIC_VOICE_PATH": '"./voice"' },
   resolve: { alias: { "next/link": `${here}/next.tsx`, "next/navigation": `${here}/next.tsx`, "@": `${app}/src` } },
   plugins: [{
     name: "no-ai-server",
@@ -31,4 +31,5 @@ const css = readdirSync(`${built}/chunks`).filter((f) => f.endsWith(".css")).map
 writeFileSync(`${out}/app.css`, css.replaceAll("../media/", "./media/"));
 mkdirSync(`${out}/media`, { recursive: true });
 for (const f of readdirSync(`${built}/media`)) if (css.includes(f)) cpSync(`${built}/media/${f}`, `${out}/media/${f}`);
+cpSync(`${app}/public/voice`, `${out}/voice`, { recursive: true });
 for (const f of ["index.html", "app.html"]) cpSync(`${here}/${f}`, `${out}/${f}`);

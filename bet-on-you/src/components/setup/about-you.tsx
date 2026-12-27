@@ -4,8 +4,10 @@ import { Choice } from "@/components/choice";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { coachLine } from "@/lib/ai/coach";
 import { EXCUSES, TONES } from "@/lib/kicks";
 import { isApp } from "@/lib/native";
+import { speak } from "@/lib/speak";
 import { useGame } from "@/lib/store";
 import { useBell } from "./use-bell";
 
@@ -26,7 +28,7 @@ export function WakeUp() {
 
 /** How the coach should talk to them. */
 export function CoachStyle() {
-  const { tone, excuse } = useGame((s) => s.settings);
+  const { tone, excuse, coachVoice } = useGame((s) => s.settings);
   const update = useGame((s) => s.updateSettings);
   return (
     <div className="grid gap-6">
@@ -37,6 +39,9 @@ export function CoachStyle() {
       <div>
         <p className="mb-2 font-bold">How should your coach talk to you?</p>
         <Choice label="Coach style" value={tone} onChange={(v) => update({ tone: v })} options={TONES} />
+        <Label htmlFor="coach-voice" className="mt-4 flex min-h-11 items-center gap-3 text-base font-bold">
+          <Switch id="coach-voice" checked={coachVoice} onCheckedChange={(on) => { update({ coachVoice: on }); speak([coachLine("hello")], on); }} /> Say it out loud when I go live
+        </Label>
       </div>
     </div>
   );

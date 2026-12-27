@@ -32,9 +32,8 @@ describe("fitPlan", () => {
 });
 
 describe("coachLine", () => {
-  const day = { legId: "l", goalId: "g", doneAt: null, ...leg };
-  it("fits the step they're on, and takes turns", () => {
-    expect(coachLine("stuck", day)).toContain("Draw a box.");
-    expect(coachLine("quiet", day, 0)).not.toBe(coachLine("quiet", day, 1));
+  it("takes turns, and goes round again", () => {
+    expect(coachLine("quiet", 0)).not.toBe(coachLine("quiet", 1));
+    expect(coachLine("quiet", 3)).toBe(coachLine("quiet", 0));
   });
 });

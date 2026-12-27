@@ -7,7 +7,7 @@ import { Drip } from "@/components/drip/drip";
 import { Choice } from "@/components/choice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { coachLine, type CoachCue } from "@/lib/ai/coach";
-import { speak } from "@/lib/speak";
+import { hush, speak } from "@/lib/speak";
 import { useGame } from "@/lib/store";
 import { useGameView } from "@/lib/use-game-view";
 import { cn } from "@/lib/utils";
@@ -48,7 +48,7 @@ export function LiveMode() {
   const [asking, setAsking] = useState(false);
 
   const lastSeen = useRef(0);
-  const said = useRef({ halfway: false, time: false, quiet: 0, away: 0, stuck: 0 });
+  const said = useRef({ halfway: false, time: false, quiet: 0, away: 0 });
   const { on, error, level, videoRef, toggle } = useSensors(() => { lastSeen.current = Date.now(); });
   const sensing = on.mic || on.camera;
 
@@ -57,15 +57,11 @@ export function LiveMode() {
   const left = session ? session.totalMs - elapsed : 0;
   const running = !!session?.runningSince;
 
-  const tell = (text: string) => {
-    setLine(text);
-    speak(text, useGame.getState().settings.coachVoice);
+  const tell = (lines: string[]) => {
+    setLine(lines.join(" "));
+    speak(lines, useGame.getState().settings.coachVoice);
   };
-  const say = (cue: CoachCue, count = 0) => {
-    if (!leg) return;
-    const text = coachLine(cue, leg, count);
-    tell(text);
-  };
+  const say = (cue: CoachCue, count = 0) => tell([coachLine(cue, count)]);
   const notice = useEffectEvent(say);
 
   // The clock, plus everything the coach notices from it.
@@ -107,13 +103,13 @@ export function LiveMode() {
     return () => document.removeEventListener("visibilitychange", onChange);
   }, [running]);
 
-  useEffect(() => () => { if ("speechSynthesis" in window) speechSynthesis.cancel(); }, []);
+  useEffect(() => hush, []);
 
   const start = () => {
     if (!leg) return;
     const t = Date.now();
     setArming(false);
-    said.current = { halfway: false, time: false, quiet: 0, away: 0, stuck: 0 };
+    said.current = { halfway: false, time: false, quiet: 0, away: 0 };
     lastSeen.current = t;
     setNow(t);
     setAsking(false);
@@ -123,7 +119,7 @@ export function LiveMode() {
   const arm = () => {
     lastSeen.current = Date.now();
     setArming(true);
-    tell(`Right, "${leg?.title}". I'm watching the clock.`);
+    say("arm");
   };
   const pause = () => {
     setSession((s) => s && { ...s, bankedMs: elapsed, runningSince: null });
@@ -140,16 +136,19 @@ export function LiveMode() {
   const answer = (cue: CoachCue) => {
     lastSeen.current = Date.now();
     setAsking(false);
-    say(cue, cue === "stuck" ? said.current.stuck++ : 0);
+    say(cue);
+    // The recording can't say their own step, so it's added on screen.
+    if (cue === "stuck" && leg) setLine(`${coachLine(cue)} ${leg.starter}`);
   };
   const addFive = () => {
     said.current.time = false;
     lastSeen.current = Date.now();
     setSession((s) => s && { ...s, totalMs: Math.max(s.totalMs, elapsed) + 5 * 60_000 });
-    setLine("Five more. Finish strong.");
+    say("more");
   };
   const land = () => {
     if (leg && !leg.doneAt) toggleLeg(today, leg.legId);
+    hush();
     setSession(null);
     setPicked(null);
     setLine("");
@@ -168,7 +167,7 @@ export function LiveMode() {
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
       {arming && !session ? (
-        <GetGoing key={leg.legId} leg={leg} listening={on.mic} lastHeard={lastSeen} line={line} onSay={tell} onStart={start} onCancel={() => { setArming(false); setLine(""); }} />
+        <GetGoing key={leg.legId} leg={leg} listening={on.mic} lastHeard={lastSeen} line={line} onSay={tell} onStart={start} onCancel={() => { hush(); setArming(false); setLine(""); }} />
       ) : (
       <section className="panel p-5 sm:p-7" aria-label="Session">
         <Drip mood={running ? "cheer" : "happy"} hat={hat} className="float-right w-24 sm:w-32" />
@@ -195,7 +194,7 @@ export function LiveMode() {
               {left <= 0 ? <Button size="lg" variant="outline" onClick={addFive}>Add 5 min</Button>
                 : running ? <Button size="lg" variant="outline" onClick={pause}><Pause /> Pause</Button>
                 : <Button size="lg" variant="outline" onClick={resume}><Play /> Resume</Button>}
-              <Button size="lg" variant="ghost" onClick={() => { setSession(null); setLine(""); }}>End</Button>
+              <Button size="lg" variant="ghost" onClick={() => { hush(); setSession(null); setLine(""); }}>End</Button>
             </>
           )}
         </div>
@@ -230,7 +229,7 @@ export function LiveMode() {
           <div className="mt-3 grid grid-cols-3 gap-2">
             <Toggle on={on.camera} onClick={() => toggle("camera")} label="Camera" icons={[Camera, CameraOff]} />
             <Toggle on={on.mic} onClick={() => toggle("mic")} label="Mic" icons={[Mic, MicOff]} />
-            <Toggle on={voice} onClick={() => updateSettings({ coachVoice: !voice })} label="Voice" icons={[Volume2, VolumeX]} />
+            <Toggle on={voice} onClick={() => { updateSettings({ coachVoice: !voice }); speak([coachLine("hello")], !voice); }} label="Voice" icons={[Volume2, VolumeX]} />
           </div>
           <video ref={videoRef} muted playsInline aria-label="Your camera" className={cn("mt-3 aspect-video w-full -scale-x-100 rounded-lg bg-turf object-cover", !on.camera && "hidden")} />
           {on.mic && (

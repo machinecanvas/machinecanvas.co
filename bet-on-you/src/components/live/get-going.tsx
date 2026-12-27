@@ -22,7 +22,7 @@ export function GetGoing({ leg, listening, lastHeard, line, onSay, onStart, onCa
   lastHeard: React.RefObject<number>;
   /** What the coach last said. */
   line: string;
-  onSay: (text: string) => void;
+  onSay: (lines: string[]) => void;
   onStart: () => void;
   onCancel: () => void;
 }) {
@@ -47,7 +47,7 @@ export function GetGoing({ leg, listening, lastHeard, line, onSay, onStart, onCa
     since.current = t;
     const { tone, excuse } = useGame.getState().settings;
     buzz("win");
-    onSay(`${OPENERS[read]} ${kick(pushes, tone, excuse)}`);
+    onSay([OPENERS[read], kick(pushes, tone, excuse)]);
     setPushes((n) => n + 1);
   });
 

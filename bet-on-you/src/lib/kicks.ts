@@ -37,11 +37,15 @@ const LINES: Record<Tone, string[]> = {
   tough: ["Enough thinking. Move.", "You said you wanted this. Prove it in the next ten seconds.", "Nobody is coming to do this for you. Get up."],
 };
 
+const quoted = (q: (typeof QUOTES)[number]) => `"${q.text}" ${q.by}`;
+
+/** Every push there is, for checking each has been recorded. */
+export const KICKS = [...Object.values(FOR_EXCUSE), ...Object.values(LINES).flat(), ...QUOTES.map(quoted)];
+
 /** The nth push: something for them first, then a quote, turn about. */
 export function kick(n: number, tone: Tone, excuse: Excuse | null): string {
   if (n % 2) {
-    const q = QUOTES[((n - 1) / 2) % QUOTES.length];
-    return `"${q.text}" ${q.by}`;
+    return quoted(QUOTES[((n - 1) / 2) % QUOTES.length]);
   }
   const own = [...(excuse ? [FOR_EXCUSE[excuse]] : []), ...LINES[tone]];
   return own[(n / 2) % own.length];
