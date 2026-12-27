@@ -11,7 +11,7 @@ import { PeopleTabs } from "@/components/shell/tabs";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { buzz } from "@/lib/native";
-import { AMOUNTS, inOrder, ORDERS, pounds, SAMPLE_PEOPLE, withPledge, type Order, type Person } from "@/lib/people";
+import { AMOUNTS, endingFor, inOrder, LATE_DAYS, ORDERS, pounds, SAMPLE_FINISHED, SAMPLE_PEOPLE, split, withPledge, type Order, type Person } from "@/lib/people";
 import { useGame } from "@/lib/store";
 import { PersonCard } from "./person-card";
 import { useMe } from "./use-me";
@@ -35,9 +35,9 @@ export function PeopleList() {
   return (
     <>
       <PeopleTabs />
-      <PageHeader title="Goals that scare people">Back someone and give them a reason to finish. If they make it, the money&apos;s theirs. If they don&apos;t, you pay nothing.</PageHeader>
+      <PageHeader title="Goals that scare people">Back someone and give them a reason to finish. Win or lose, your money does good.</PageHeader>
       <Choice label="Order" value={order} onChange={setOrder} options={ORDERS} />
-      {promised > 0 && <p className="mt-4 font-bold">You&apos;ve promised {pounds(promised)}.</p>}
+      {promised > 0 && <p className="mt-4 font-bold">You&apos;ve put {pounds(promised)} behind people.</p>}
       <ul className="mt-4 grid gap-3 lg:grid-cols-2">
         {everyone.map((p) => (
           <li key={p.id}>
@@ -45,11 +45,36 @@ export function PeopleList() {
           </li>
         ))}
       </ul>
+      <HowItWorks />
+      <section className="mt-8">
+        <h2 className="text-3xl">How it turned out</h2>
+        <ul className="mt-3 divide-y">
+          {SAMPLE_FINISHED.map((f) => {
+            const { theirs, cause } = split(f.pot, f.ending);
+            return (
+              <li key={f.name} className="py-3 leading-snug">
+                <b>{f.name}: {f.goal}.</b> {f.ending === "full" ? `Made it on time and got all ${pounds(theirs)}.` : f.ending === "half" ? `Made it late. ${pounds(theirs)} to ${f.name}, ${pounds(cause)} to a good cause.` : `Not this time. ${pounds(cause)} went to a good cause.`}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
       <PreviewNote />
       <p className="mt-1 text-sm text-chalk-dim">Odds are a game score worked out from each person&apos;s own steps. Backers never win money.</p>
     </>
   );
 }
+
+const HowItWorks = () => (
+  <section className="mt-8 panel p-5">
+    <h2 className="text-3xl">Where the money goes</h2>
+    <dl className="mt-3 grid gap-3">
+      {[["On time", "They get all of it."], ["Up to 3 months late", "They get half. Half goes to a good cause."], ["After that, or never", "It all goes to a good cause."]].map(([when, what]) => (
+        <div key={when}><dt className="font-bold">{when}</dt><dd>{what}</dd></div>
+      ))}
+    </dl>
+  </section>
+);
 
 function Row({ person: p, mine, pledge, onOpen }: { person: Person; mine: boolean; pledge?: number; onOpen: () => void }) {
   const inside = (
@@ -58,11 +83,11 @@ function Row({ person: p, mine, pledge, onOpen }: { person: Person; mine: boolea
       <span className="min-w-0 flex-1">
         <span className="block text-chalk-dim">{mine ? `${p.name} (you)` : p.name}</span>
         <span className="block text-lg leading-tight font-bold wrap-break-word">{p.goal}</span>
-        <span className="mt-1 block text-sm">{p.left.toLocaleString("en-GB")} steps to go{pledge ? <b className="text-hot">, you&apos;re in for {pounds(pledge)}</b> : null}</span>
+        <span className="mt-1 block text-sm">{p.left.toLocaleString("en-GB")} steps to go, {p.daysLeft >= 0 ? `${p.daysLeft} days left` : "running late"}{pledge ? <b className="text-hot">, you&apos;re in for {pounds(pledge)}</b> : null}</span>
       </span>
       <span className="shrink-0 text-right">
         <span className="figures block rounded-lg bg-slip px-2 py-1 text-center text-3xl leading-none text-steel"><span className="sr-only">Odds </span>{p.price.label}</span>
-        <span className="mt-1 block font-bold">{pounds(p.pot)}</span>
+        <span className="mt-1 block font-bold">{pounds(split(p.pot, endingFor(p.daysLeft)).theirs)}</span>
       </span>
     </>
   );
@@ -74,6 +99,7 @@ function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number
   const setPledge = useGame((s) => s.pledge);
   const [amount, setAmount] = useState(5);
   const [cheer, setCheer] = useState(false);
+  const late = endingFor(p.daysLeft) === "half";
   const [checking, setChecking] = useState(false);
   return (
     <div className="mx-auto max-w-2xl">
@@ -81,21 +107,17 @@ function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number
       <PersonCard person={p} />
       <section className="panel-slip relative mt-5 p-5 text-slip-ink" aria-label={`Back ${p.name}`}>
         {cheer && <Confetti />}
-        {pledge ? (
-          <div role="status">
+        {pledge > 0 && (
+          <div role="status" className="mb-6">
             <Drip mood="cheer" className="float-right w-20" />
             <h2 className="text-4xl">You&apos;re behind {p.name}</h2>
-            <p className="mt-2">If {p.name} makes it, your {pounds(pledge)} goes to them. If not, you pay nothing.</p>
-            <Button variant="ghost" className="mt-3 -ml-3 underline underline-offset-4 hover:bg-slip-shade hover:text-slip-ink" onClick={() => { setPledge(p.id, 0); setCheer(false); }}>Take it back</Button>
+            <p className="mt-2">You&apos;ve put in {pounds(pledge)}. We&apos;ll tell you how it turns out.</p>
           </div>
-        ) : (
-          <>
-            <h2 className="text-4xl">Back {p.name}</h2>
-            <p className="mt-2 mb-4">You only pay if {p.name} makes it, and all you get is the glory.</p>
-            <Choice label="How much" value={amount} onChange={setAmount} options={AMOUNTS.map((n) => ({ value: n, label: pounds(n) }))} className="*:data-checked:border-steel *:data-checked:bg-steel *:data-checked:text-chalk *:hover:bg-slip-shade" />
-            <Button variant="paper" size="lg" className="mt-5 w-full" onClick={() => setChecking(true)}>Add {pounds(amount)}</Button>
-          </>
         )}
+        <h2 className="clear-both text-4xl">{pledge ? "Add a bit more" : `Back ${p.name}`}</h2>
+        <p className="mt-2 mb-4">{late ? `${p.name} is running late, so half goes to them if they finish and half to a good cause.` : `${p.name} gets it if they make it. If not, it goes to a good cause.`}</p>
+        <Choice label="How much" value={amount} onChange={setAmount} options={AMOUNTS.map((n) => ({ value: n, label: pounds(n) }))} className="*:data-checked:border-steel *:data-checked:bg-steel *:data-checked:text-chalk *:hover:bg-slip-shade" />
+        <Button variant="paper" size="lg" className="mt-5 w-full" onClick={() => setChecking(true)}>Add {pounds(amount)}</Button>
       </section>
       <PreviewNote />
       <Dialog open={checking} onOpenChange={setChecking}>
@@ -103,11 +125,12 @@ function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number
           <DialogTitle className="pr-10">{pounds(amount)} for {p.name}</DialogTitle>
           <DialogDescription className="text-base text-chalk">For &quot;{p.goal}&quot;.</DialogDescription>
           <ul className="grid list-disc gap-2 pl-5 text-base">
-            <li>Nothing leaves your account today.</li>
-            <li>If {p.name} makes it and shows the proof, you pay {pounds(amount)}.</li>
-            <li>It&apos;s a gift. You don&apos;t get anything back.</li>
+            <li>You pay {pounds(amount)} now, and it&apos;s kept safe until the end.</li>
+            {late ? <li>{p.name} is late, so they get half if they finish in the next {p.daysLeft + LATE_DAYS} days. The rest goes to a good cause.</li> : <li>On time, {p.name} gets all of it. Up to 3 months late, half. The rest goes to a good cause.</li>}
+            <li>It&apos;s a gift, so you don&apos;t get it back.</li>
           </ul>
-          <Button size="lg" onClick={() => { setPledge(p.id, amount); setChecking(false); setCheer(true); buzz("win"); }}>Confirm {pounds(amount)}</Button>
+          <p className="text-base text-muted-foreground">Stripe will take the card payment here. Nothing is charged in this preview.</p>
+          <Button size="lg" onClick={() => { setPledge(p.id, amount); setChecking(false); setCheer(true); buzz("win"); }}>Pay {pounds(amount)}</Button>
           <Button variant="outline" onClick={() => setChecking(false)}>Not now</Button>
         </DialogContent>
       </Dialog>

@@ -44,7 +44,7 @@ export interface GameData {
   aiPlans: DateKey[];
   /** Their ultimate goal, as other people would see it. */
   profile: Profile | null;
-  /** What they've promised each person, in pounds. No real money moves yet. */
+  /** What they've put behind each person, in pounds. No real money moves yet. */
   pledges: Record<string, number>;
 }
 
@@ -70,7 +70,6 @@ interface GameState extends GameData {
   toggleNeed: (goalId: string, index: number) => void;
   countAiPlan: () => void;
   saveProfile: (profile: Profile) => void;
-  /** Nought takes it back. */
   pledge: (personId: string, pounds: number) => void;
   seeMorning: () => void;
   open: () => void;
@@ -236,12 +235,7 @@ export const useGame = create<GameState>()(
       countAiPlan: () => set((s) => ({ aiPlans: [...s.aiPlans.filter((d) => d > addDays(s.today, -30)), s.today] })),
       saveProfile: (profile) => set({ profile }),
       pledge: (personId, pounds) =>
-        set((s) => {
-          const pledges = { ...s.pledges };
-          if (pounds) pledges[personId] = pounds;
-          else delete pledges[personId];
-          return { pledges };
-        }),
+        set((s) => ({ pledges: { ...s.pledges, [personId]: (s.pledges[personId] ?? 0) + pounds } })),
       arm: (arming) => set({ arming }),
       dismissWin: () => set({ win: null }),
       open: () => set((s) => ({ openedOn: s.today })),

@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { buzz } from "@/lib/native";
 import { play } from "@/lib/sound";
-import { pounds, PROFILE_QUESTIONS, profileReady, SAMPLE_BACKERS, type Profile } from "@/lib/people";
+import { clock, endingFor, PAUSE_DAYS, pounds, PROFILE_QUESTIONS, profileReady, SAMPLE_BACKERS, split, type Profile } from "@/lib/people";
 import { useGame } from "@/lib/store";
 import { useGameView } from "@/lib/use-game-view";
 import { PreviewNote } from "./people-list";
@@ -31,7 +31,9 @@ export function MyProfile() {
         <p className="mt-1 text-chalk-dim">People see your first name, goal, odds and these answers. Never your diary or evidence.</p>
       </div>
       {profile.listed && <Backers />}
-      <Claim name={me.name} pot={me.pot} profile={profile} />
+      <Claim name={me.name} pot={me.pot} daysLeft={me.daysLeft} profile={profile} />
+      {!profile.claim && !profile.paused && endingFor(me.daysLeft) !== "gone" && <Pause onPause={() => saveProfile({ ...profile, paused: true })} />}
+      {profile.paused && <p className="mt-5 text-chalk-dim">You&apos;ve used your {PAUSE_DAYS}-day pause.</p>}
       <Button variant="outline" className="mt-5" onClick={() => setEditing(true)}>Change my answers</Button>
       <PreviewNote />
     </div>
@@ -48,8 +50,10 @@ const Backers = () => (
 );
 
 /** The finish: say it's done, show the proof, and the money is theirs. */
-function Claim({ name, pot, profile }: { name: string; pot: number; profile: Profile }) {
+function Claim({ name, pot, daysLeft, profile }: { name: string; pot: number; daysLeft: number; profile: Profile }) {
   const saveProfile = useGame((s) => s.saveProfile);
+  const today = useGame((s) => s.today);
+  const { theirs, cause } = split(pot, endingFor(daysLeft));
   const [open, setOpen] = useState(false);
   const [cheer, setCheer] = useState(false);
   const [proof, setProof] = useState("");
@@ -59,7 +63,7 @@ function Claim({ name, pot, profile }: { name: string; pot: number; profile: Pro
       {cheer && <Confetti />}
       <Drip mood="cheer" hat="crown" className="float-right w-24" />
       <h2 className="text-5xl text-steel">{name}, you did it!</h2>
-      <p className="mt-3 text-lg">{pot ? `Your backers have your proof. Once it's checked, ${pounds(pot)} goes to your bank.` : "You backed yourself, and you were right."}</p>
+      <p className="mt-3 text-lg">{theirs ? `Once your proof is checked, ${pounds(theirs)} goes to your bank.${cause ? ` The other ${pounds(cause)} goes to a good cause.` : ""}` : "You backed yourself, and you were right."}</p>
       <p className="mt-3 wrap-break-word"><b>Your proof:</b> {profile.claim.proof}</p>
       <Button variant="ghost" className="mt-2 -ml-3 underline underline-offset-4 hover:bg-slip-shade hover:text-slip-ink" onClick={() => { setCheer(false); saveProfile({ ...profile, claim: undefined }); }}>I&apos;m not there yet</Button>
     </section>
@@ -68,7 +72,7 @@ function Claim({ name, pot, profile }: { name: string; pot: number; profile: Pro
     <section className="panel-slip mt-5 p-5 text-slip-ink">
       <h2 className="text-4xl">Made it?</h2>
       {open ? (
-        <form onSubmit={(e) => { e.preventDefault(); if (!ready) return; saveProfile({ ...profile, claim: { proof: proof.trim(), at: Date.now() } }); setOpen(false); setCheer(true); play("fanfare"); }}>
+        <form onSubmit={(e) => { e.preventDefault(); if (!ready) return; saveProfile({ ...profile, claim: { proof: proof.trim(), on: today } }); setOpen(false); setCheer(true); play("fanfare"); }}>
           <Label htmlFor="claim" className="mt-3 mb-1 block text-base font-bold">Show everyone your proof</Label>
           <p id="claim-help" className="mb-2 text-slip-dim">You said: {profile.proof}</p>
           <Textarea id="claim" aria-describedby="claim-help" value={proof} maxLength={300} onChange={(e) => setProof(e.target.value)} placeholder="What happened, or a link to it" className="bg-felt text-chalk" />
@@ -76,9 +80,25 @@ function Claim({ name, pot, profile }: { name: string; pot: number; profile: Pro
         </form>
       ) : (
         <>
-          <p className="mt-2 mb-4">{pot ? `Show your proof and ${pounds(pot)} is yours.` : "Show your proof and shout about it."}</p>
+          <p className="mt-2 mb-4">{theirs ? `Show your proof and ${pounds(theirs)} is yours. ${clock(daysLeft, pot)}.` : cause ? `Your ${pounds(cause)} went to a good cause, but the goal is still yours. Finish it anyway.` : "Show your proof and shout about it."}</p>
           <Button variant="paper" size="lg" className="w-full" onClick={() => setOpen(true)}>I&apos;ve done it</Button>
         </>
+      )}
+    </section>
+  );
+}
+
+/** For illness or injury, so nobody pushes on through something dangerous for the money. */
+function Pause({ onPause }: { onPause: () => void }) {
+  const [sure, setSure] = useState(false);
+  return (
+    <section className="mt-5 panel p-5">
+      <h2 className="text-3xl">Ill or hurt?</h2>
+      <p className="mt-2">Stop the clock for {PAUSE_DAYS} days. You can do it once, so save it for when you need it.</p>
+      {sure ? (
+        <div className="mt-3 flex flex-wrap gap-2"><Button onClick={onPause}>Yes, use my pause</Button><Button variant="outline" onClick={() => setSure(false)}>Keep it</Button></div>
+      ) : (
+        <Button variant="outline" className="mt-3" onClick={() => setSure(true)}>Pause the clock</Button>
       )}
     </section>
   );
