@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, CalendarRange, Radio, Settings, Snowflake, Ticket, TicketCheck } from "lucide-react";
+import { CalendarRange, Settings, Snowflake, Ticket, Trophy, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Flame } from "@/components/flame";
@@ -9,16 +9,13 @@ import { useGameView } from "@/lib/use-game-view";
 import { cn } from "@/lib/utils";
 import { Landing } from "./landing";
 
-const NAV = [
-  { href: "/", label: "Slip", icon: Ticket },
-  { href: "/week", label: "Diary", icon: CalendarRange },
-  { href: "/ritual", label: "Ritual", icon: Snowflake },
-  { href: "/live", label: "Live", icon: Radio },
-  { href: "/payouts", label: "Payouts", icon: TicketCheck },
-  { href: "/form", label: "Form", icon: Activity },
+/** The four main places. "also" lists the screens that sit inside each one. */
+const NAV: { href: string; label: string; icon: LucideIcon; also: string[] }[] = [
+  { href: "/", label: "Today", icon: Ticket, also: ["/live"] },
+  { href: "/week", label: "Diary", icon: CalendarRange, also: [] },
+  { href: "/ritual", label: "Ritual", icon: Snowflake, also: ["/daydream", "/move", "/evidence"] },
+  { href: "/payouts", label: "Wins", icon: Trophy, also: ["/form"] },
 ];
-
-const isOn = (href: string, path: string) => path === href || (href === "/ritual" && (path === "/daydream" || path === "/move" || path === "/evidence"));
 
 export function Wordmark() {
   return (
@@ -35,14 +32,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (!today) return <div className="grid min-h-[calc(100dvh-env(safe-area-inset-top))] place-items-center" role="status" aria-label="Loading"><Wordmark /></div>;
   if (path === "/setup") return children;
-  if (!active.length && !(path === "/payouts" || path === "/settings")) return <Landing />;
+  if (!active.length && !["/payouts", "/form", "/settings"].includes(path)) return <Landing />;
 
   return (
     <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
       <aside className="sticky top-[env(safe-area-inset-top)] hidden h-[calc(100dvh-env(safe-area-inset-top))] flex-col bg-slip p-4 text-slip-ink lg:flex">
         <Link href="/" className="mb-8 px-2"><Wordmark /></Link>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-1">
-          {NAV.map((n) => <NavLink key={n.href} {...n} active={isOn(n.href, path)} badge={n.href === "/payouts" ? ready.length : 0} side />)}
+          {NAV.map(({ also, ...n }) => <NavLink key={n.href} {...n} active={path === n.href || also.includes(path)} badge={n.href === "/payouts" ? ready.length : 0} side />)}
           <div className="mt-auto">
             <NavLink href="/settings" label="Settings" icon={Settings} active={path === "/settings"} badge={0} side />
           </div>
@@ -72,14 +69,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 lg:px-8 lg:pb-12">{children}</main>
       </div>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t-4 border-rail bg-felt pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {NAV.map((n) => <NavLink key={n.href} {...n} active={isOn(n.href, path)} badge={n.href === "/payouts" ? ready.length : 0} />)}
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t-4 border-rail bg-felt pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {NAV.map(({ also, ...n }) => <NavLink key={n.href} {...n} active={path === n.href || also.includes(path)} badge={n.href === "/payouts" ? ready.length : 0} />)}
       </nav>
     </div>
   );
 }
 
-function NavLink({ href, label, icon: Icon, active, badge, side }: (typeof NAV)[number] & { active: boolean; badge: number; side?: boolean }) {
+function NavLink({ href, label, icon: Icon, active, badge, side }: { href: string; label: string; icon: LucideIcon; active: boolean; badge: number; side?: boolean }) {
   return (
     <Link
       href={href}

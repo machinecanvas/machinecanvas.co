@@ -41,7 +41,7 @@ export function DaySlip() {
       <div className="slip-paper torn">
         <div className="px-5 pt-3 sm:px-7">
           <div className="flex items-start justify-between gap-4">
-            <h1 className="text-5xl font-black sm:text-6xl">Today&apos;s bet</h1>
+            <h1 className="text-4xl font-black whitespace-nowrap min-[390px]:text-5xl sm:text-6xl">Today&apos;s bet</h1>
             <p className="pt-1 text-right leading-tight font-bold">
               {formatDay(today)}
               <span className="block font-normal text-slip-dim">{log.placedAt ? `Placed ${formatTime(log.placedAt)}` : "Not placed yet"}</span>
@@ -50,8 +50,7 @@ export function DaySlip() {
           {active.length === 1 && <p className="mt-1 text-lg">{active[0].title}</p>}
         </div>
 
-        <div className="px-5 pt-3 sm:px-7"><Trail done={p.done} need={p.need} icon={rewards.daily.icon} hat={hat} /></div>
-        <ul className="mt-4">
+        <ul className="mt-3">
           {log.legs.map((leg) => {
             const isNext = leg === next;
             return (
@@ -74,6 +73,11 @@ export function DaySlip() {
                     <span className="mt-1 block text-sm text-slip-dim">{leg.minutes} min</span>
                   </span>
                 </button>
+                {isNext && (
+                  <Link href="/live" className="mb-4 ml-19 inline-flex h-11 items-center gap-2 rounded-full bg-slip-shade px-4 font-bold sm:ml-21">
+                    <span className="live-dot size-2.5 rounded-full bg-steel" aria-hidden />Go live on this
+                  </Link>
+                )}
                 {burst === leg.legId && (
                   <span className="pointer-events-none absolute top-8 left-9 z-10 sm:left-11" aria-hidden>
                     <Confetti pieces={14} reach={70} fall={24} />
@@ -86,22 +90,19 @@ export function DaySlip() {
         </ul>
 
         <div className="perforated px-5 pt-4 pb-3 sm:px-7">
-          <Track done={p.done} total={p.total} need={p.need} cashoutNeed={rewards.cashout.name ? p.cashoutNeed : null} />
+          <Trail done={p.done} need={p.need} icon={rewards.daily.icon} hat={hat} />
+          <div className="mt-4"><Track done={p.done} total={p.total} need={p.need} cashoutNeed={rewards.cashout.name ? p.cashoutNeed : null} /></div>
           <dl className="mt-4 grid grid-cols-[auto_auto_1fr] gap-x-6">
             <Total label="Stake">{p.minutes} min</Total>
             <Total label="Price">{price.label}</Total>
             <Total label="Returns" className="text-right">{rewards.daily.name}</Total>
           </dl>
-          <div className="mt-4">
+          <div className="mt-4 empty:hidden">
             {landed ? (
               <Link href="/payouts" className={cn(buttonVariants({ variant: "paper", size: "lg" }), "w-full")}>
-                Go to payouts
+                See my wins
               </Link>
-            ) : log.placedAt ? (
-              <Link href="/live" className={cn(buttonVariants({ variant: "paper", size: "lg" }), "w-full")}>
-                <span className="live-dot size-3 rounded-full bg-pen" /> Go live on the next leg
-              </Link>
-            ) : (
+            ) : !log.placedAt && (
               <Button variant="paper" size="lg" onClick={placeSlip} className="w-full">Place today&apos;s bet</Button>
             )}
           </div>

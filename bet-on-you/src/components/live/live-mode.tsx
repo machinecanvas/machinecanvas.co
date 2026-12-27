@@ -160,7 +160,7 @@ export function LiveMode() {
       <div className="panel p-8 text-center">
         <h2 className="text-4xl">{log?.legs.length ? "Every leg is in" : "No legs today"}</h2>
         <p className="mt-2 text-chalk-dim">{log?.legs.length ? "Nothing left to go live on. Enjoy it." : "Live mode opens when there's something to land."}</p>
-        <Link href={log?.legs.length ? "/payouts" : "/"} className={cn(buttonVariants(), "mt-5")}>{log?.legs.length ? "Go to payouts" : "Back to the slip"}</Link>
+        <Link href={log?.legs.length ? "/payouts" : "/"} className={cn(buttonVariants(), "mt-5")}>{log?.legs.length ? "See my wins" : "Back to today"}</Link>
       </div>
     );
   }

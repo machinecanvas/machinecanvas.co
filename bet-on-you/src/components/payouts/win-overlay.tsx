@@ -48,7 +48,7 @@ export function WinOverlay() {
                     <p className="mt-3 font-heading text-4xl leading-none font-black wrap-break-word">{win.name}</p>
                   </motion.div>
                   <div className="mt-8 grid gap-2">
-                    <Button variant="paper" size="lg" onClick={() => { dismiss(); router.push("/payouts"); }}>Go to payouts</Button>
+                    <Button variant="paper" size="lg" onClick={() => { dismiss(); router.push("/payouts"); }}>See my wins</Button>
                     <Button variant="ghost" className="hover:bg-slip-shade hover:text-slip-ink dark:hover:bg-slip-shade" onClick={dismiss}>Save it for later</Button>
                   </div>
                 </div>
@@ -69,7 +69,7 @@ export function WinOverlay() {
             className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-pop lip-[var(--pop-lip)] p-4 text-left text-chalk lg:bottom-6"
           >
             <RewardIcon name={win.icon} className="size-7 shrink-0" />
-            <span role="status" className="leading-tight"><b className="block">{win.name} unlocked</b>{win.tier === "cashout" ? "Finish the slip to upgrade it." : "Keep going for the full week."}</span>
+            <span role="status" className="leading-tight"><b className="block">{win.name} unlocked</b>{win.tier === "cashout" ? "Finish today's steps to upgrade it." : "Keep going for the full week."}</span>
           </motion.button>
         )}
       </AnimatePresence>

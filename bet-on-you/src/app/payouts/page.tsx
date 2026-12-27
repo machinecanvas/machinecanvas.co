@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { PayoutList } from "@/components/payouts/ticket";
 import { PageHeader } from "@/components/shell/page-header";
+import { WinsTabs } from "@/components/shell/tabs";
 
-export const metadata: Metadata = { title: "Payouts" };
+export const metadata: Metadata = { title: "Wins" };
 
 export default function PayoutsPage() {
   return (
     <>
-      <PageHeader title="Payouts">You set these and you earned them. Collect one when you&apos;re ready to enjoy it.</PageHeader>
+      <WinsTabs />
+      <PageHeader title="Your wins">You set these and you earned them. Collect one when you&apos;re ready to enjoy it.</PageHeader>
       <PayoutList />
     </>
   );

@@ -30,7 +30,7 @@ export function MorningLine() {
   }[status];
 
   return (
-    <section className="relative mb-6 panel p-5 pr-14">
+    <section className="relative panel p-5 pr-14">
       <Button variant="ghost" size="icon" className="absolute top-2 right-2" onClick={seeMorning} aria-label="Dismiss"><X /></Button>
       <div className="flex items-start gap-4">
         <Flame streak={streak} face className="size-14 shrink-0" />

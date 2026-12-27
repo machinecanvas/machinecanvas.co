@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { MakeMove } from "@/components/ritual/make-move";
-import { PracticeTabs } from "@/components/ritual/practice-tabs";
+import { PracticeTabs } from "@/components/shell/tabs";
 
 export const metadata: Metadata = { title: "Make your move" };
 
