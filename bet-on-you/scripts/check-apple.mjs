@@ -58,6 +58,16 @@ if (ids.status === 200) {
   }
   console.log(`App Groups is on for the app and the widget. If signing still fails, check both use group.${BUNDLE}`);
 }
+// Apple's list doesn't say which group is picked, but a profile it has already made does.
+const profiles = await ask("/v1/profiles?include=bundleId&limit=200");
+if (profiles.status === 200) {
+  for (const [name, id] of [["the app", BUNDLE], ["the widget", `${BUNDLE}.BetWidget`]]) {
+    const own = find(id)?.id;
+    const made = (profiles.body.data ?? []).filter((p) => own && p.relationships?.bundleId?.data?.id === own);
+    const shares = made.filter((p) => Buffer.from(p.attributes?.profileContent ?? "", "base64").includes(`<string>group.${BUNDLE}</string>`));
+    console.log(`Profiles for ${name}: ${made.length}, of which ${shares.length} carry the right group`);
+  }
+}
 if ((await ask("/v1/users?limit=1")).status === 403) stop("The key works but isn't an Admin key. Apple only signs apps this way for a Team key with the Admin role");
 // A key pasted from Windows carries different line endings, which Node forgives and Xcode may not.
 const tidy = key.export({ type: "pkcs8", format: "pem" });

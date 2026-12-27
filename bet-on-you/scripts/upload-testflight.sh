@@ -43,6 +43,9 @@ xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$WORK/out" -expor
     if [ -d "$LOGS" ]; then
       echo "What Apple told Xcode:"
       grep -rhoE '"(code|status|title|resultCode)" ?[:=] ?"?[^",;]{1,160}|(Response code|status code|statusCode)[^0-9]{0,4}[0-9]{3}|NSURLErrorDomain[^0-9-]{0,8}-?[0-9]+|ITunesConnect[A-Za-z]*Error[A-Za-z]*' "$LOGS" | sort | uniq -c | sort -rn | head -30 || true
+      echo "What Xcode asked for, in order, with IDs hidden:"
+      grep -rhoE 'https://[a-z0-9.-]*apple\.com/[^ ?"<>,;}]*|"detail" ?: ?"[^"]{1,300}|(Response code|status code|statusCode)[^0-9]{0,4}[0-9]{3}' "$LOGS"/IDEDistribution.standard.log \
+        | sed -E 's/[A-Za-z0-9_-]*[0-9][A-Za-z0-9_-]{8,}/(hidden)/g; s/[A-Z0-9]{10,}/(hidden)/g; s/[^ @]+@[^ @]+/(hidden)/g' | uniq | tail -40 || true
     fi
     exit 1
   }
