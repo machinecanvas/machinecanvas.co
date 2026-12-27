@@ -18,9 +18,10 @@ done
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 KEY="$WORK/AuthKey_$APPLE_KEY_ID.p8"
-(umask 077; printf '%s\n' "$APPLE_API_KEY" > "$KEY")
+# Stops here with a plain reason if Apple won't take the key, and writes a tidy copy of it for Xcode.
+export APPLE_TEAM_ID APPLE_KEY_ID APPLE_ISSUER_ID
+node "$(dirname "$0")/check-apple.mjs" "$KEY"
 unset APPLE_API_KEY
-grep -q "BEGIN PRIVATE KEY" "$KEY" || { echo "::error::APPLE_API_KEY should be the whole text of the .p8 file, including its BEGIN and END lines"; exit 1; }
 
 cat > "$WORK/options.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -36,7 +37,15 @@ cat > "$WORK/options.plist" <<PLIST
 </plist>
 PLIST
 xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$WORK/out" -exportOptionsPlist "$WORK/options.plist" \
-  -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$APPLE_KEY_ID" -authenticationKeyIssuerID "$APPLE_ISSUER_ID"
+  -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$APPLE_KEY_ID" -authenticationKeyIssuerID "$APPLE_ISSUER_ID" 2>&1 | tee "$WORK/export.log" || {
+    # Xcode's own log says why. This log is public, so show only error codes and titles, never whole replies.
+    LOGS=$(sed -n 's/.*Created bundle at path "\(.*\)"\..*/\1/p' "$WORK/export.log" | head -1)
+    if [ -d "$LOGS" ]; then
+      echo "What Apple told Xcode:"
+      grep -rhoE '"(code|status|title|resultCode)" ?[:=] ?"?[^",;]{1,160}|(Response code|status code|statusCode)[^0-9]{0,4}[0-9]{3}|NSURLErrorDomain[^0-9-]{0,8}-?[0-9]+|ITunesConnect[A-Za-z]*Error[A-Za-z]*' "$LOGS" | sort | uniq -c | sort -rn | head -30 || true
+    fi
+    exit 1
+  }
 
 IPA=$(ls "$WORK"/out/*.ipa)
 unzip -q "$IPA" -d "$WORK/check"

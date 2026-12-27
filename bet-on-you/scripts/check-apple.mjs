@@ -1,6 +1,8 @@
 // Asks Apple whether the App Store Connect key works, and says what to fix if it doesn't.
+// Given a path, it also writes the key there in the exact layout Xcode expects.
 // Needs APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_ISSUER_ID and APPLE_API_KEY. It only reads, and the log is public, so it never prints a value or a reply.
 import { createPrivateKey, sign } from "node:crypto";
+import { writeFileSync } from "node:fs";
 
 const API = process.env.APPLE_API ?? "https://api.appstoreconnect.apple.com";
 const BUNDLE = "com.machinecanvas.betonyou";
@@ -43,6 +45,11 @@ if (!apps.body.data?.length) stop(`The key works, but this account has no app ca
 
 const ids = await ask(`/v1/bundleIds?filter[identifier]=${BUNDLE}&limit=200`);
 const seed = ids.body.data?.find((d) => d.attributes?.identifier === BUNDLE)?.attributes?.seedId;
+console.log(seed ? "The app's team was found" : "The app's team couldn't be confirmed");
 if (seed && seed !== team) stop("APPLE_TEAM_ID is a different team from the one that owns the app");
 if ((await ask("/v1/users?limit=1")).status === 403) stop("The key works but isn't an Admin key. Apple only signs apps this way for a Team key with the Admin role");
+// A key pasted from Windows carries different line endings, which Node forgives and Xcode may not.
+const tidy = key.export({ type: "pkcs8", format: "pem" });
+console.log(tidy.trim() === process.env.APPLE_API_KEY.trim() ? "The key's layout is standard" : "The key's layout is unusual, so a tidy copy is needed");
+if (process.argv[2]) writeFileSync(process.argv[2], tidy, { mode: 0o600 });
 console.log("Apple accepts the key, it can see the app, and it has the Admin role.");
