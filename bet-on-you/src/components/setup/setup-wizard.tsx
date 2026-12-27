@@ -117,7 +117,8 @@ function Wizard({ onDone }: { onDone: () => void }) {
   const place = () => {
     if (!plan) return;
     saved.placeGoal(name.trim(), { ...plan, statement: plan.statement.trim() }, goal.trim(), months, opening, addDays(saved.today, startIn), rewards, rules);
-    router.push("/");
+    // The first dream is the ultimate one, so its profile comes next.
+    router.push(saved.profile && !saved.isDemo ? "/" : "/me");
     onDone();
   };
 

@@ -8,6 +8,7 @@ import { demoState } from "./demo";
 import { accaFor, dayProgress, fillDays, rebuildDay, settleVouchers, type Days } from "./engine";
 import { activeRitual, advance, type Ritual } from "./ritual";
 import { REWARD_ICONS } from "./types";
+import type { Profile } from "./people";
 import { levelFor, pointsFor, type HatId } from "./points";
 import type { Reward, DateKey, Goal, Rewards, Rules, Settings, Sign, Voucher } from "./types";
 
@@ -41,6 +42,10 @@ export interface GameData {
   levelSeen: number;
   /** Days an AI plan was made, for the monthly limit. */
   aiPlans: DateKey[];
+  /** Their ultimate goal, as other people would see it. */
+  profile: Profile | null;
+  /** What they've promised each person, in pounds. No real money moves yet. */
+  pledges: Record<string, number>;
 }
 
 interface GameState extends GameData {
@@ -64,6 +69,9 @@ interface GameState extends GameData {
   arm: (since: number | null) => void;
   toggleNeed: (goalId: string, index: number) => void;
   countAiPlan: () => void;
+  saveProfile: (profile: Profile) => void;
+  /** Nought takes it back. */
+  pledge: (personId: string, pounds: number) => void;
   seeMorning: () => void;
   open: () => void;
   startRitual: (intention: string, why: string) => void;
@@ -108,6 +116,8 @@ export const emptyGame = (): GameData => ({
   hat: null,
   levelSeen: 1,
   aiPlans: [],
+  profile: null,
+  pledges: {},
 });
 
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -224,6 +234,14 @@ export const useGame = create<GameState>()(
       toggleNeed: (goalId, index) =>
         set((s) => ({ goals: s.goals.map((g) => (g.id === goalId ? { ...g, needs: g.needs?.map((n, i) => (i === index ? { ...n, got: !n.got } : n)) } : g)) })),
       countAiPlan: () => set((s) => ({ aiPlans: [...s.aiPlans.filter((d) => d > addDays(s.today, -30)), s.today] })),
+      saveProfile: (profile) => set({ profile }),
+      pledge: (personId, pounds) =>
+        set((s) => {
+          const pledges = { ...s.pledges };
+          if (pounds) pledges[personId] = pounds;
+          else delete pledges[personId];
+          return { pledges };
+        }),
       arm: (arming) => set({ arming }),
       dismissWin: () => set({ win: null }),
       open: () => set((s) => ({ openedOn: s.today })),
@@ -279,8 +297,8 @@ export const useGame = create<GameState>()(
       },
       // Loaded by hand in AppProvider, after the server-rendered page has hydrated.
       skipHydration: true,
-      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen, aiPlans }): GameData => ({
-        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen, aiPlans,
+      partialize: ({ goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen, aiPlans, profile, pledges }): GameData => ({
+        goals, rewards, rules, days, vouchers, startDate, settings, isDemo, morningSeen, openedOn, rituals, daydreams, signs, readBackOn, move, hat, levelSeen, aiPlans, profile, pledges,
       }),
     },
   ),

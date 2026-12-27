@@ -41,6 +41,7 @@ export function demoState(today: DateKey): Partial<GameData> {
     goals, rewards, rules, days, vouchers, startDate, isDemo: true, morningSeen: today,
     settings: { name: "Alex", morningTime: "08:00", morningBell: false, coachVoice: false, tone: "cheeky", excuse: null, quiet: false, aiConsent: null },
     rituals: [{ id: "demo", intention: plan.statement, why: "To feel strong and keep up with my kids", stage: "done", startedAt: sealed, frozenAt: sealed, doneAt: sealed + 6 * 3_600_000 }],
+    profile: { goalId: "demo", scares: "Being the slow one everybody waits for", why: "I want to keep up with my kids", proof: "My parkrun time, with my name on it", help: "Proper running shoes and a day out for all of us", listed: true },
     daydreams: { [today]: 1, [yesterday]: 3 },
     signs: [
       { id: "demo-1", text: "Climbed the station stairs without stopping", at: fromKey(yesterday).getTime() + 5 * 3_600_000 },
