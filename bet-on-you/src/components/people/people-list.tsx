@@ -2,7 +2,7 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Choice } from "@/components/choice";
 import { Confetti } from "@/components/drip/confetti";
 import { Drip } from "@/components/drip/drip";
@@ -12,14 +12,19 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { ask, sayWhy, useLive, usePeople, useSignedUp } from "@/lib/live";
 import { buzz } from "@/lib/native";
-import { addPounds, AMOUNTS, endingFor, inOrder, LATE_DAYS, LEAST, MOST, ORDERS, pounds, readPounds, SAMPLE_FINISHED, SAMPLE_PEOPLE, split, withPledge, type Order, type Person } from "@/lib/people";
+import { addPounds, AMOUNTS, endingFor, fromList, inOrder, LATE_DAYS, LEAST, MOST, ORDERS, pounds, readPounds, SAMPLE_FINISHED, SAMPLE_PEOPLE, split, withPledge, type Order, type Person } from "@/lib/people";
 import { useGame } from "@/lib/store";
+import { KeepSafe } from "./keep-safe";
 import { PersonCard } from "./person-card";
 import { SignUp } from "./sign-up";
 import { useMe } from "./use-me";
 
-export const PreviewNote = () => <p className="mt-5 text-sm text-chalk-dim" role="note">Preview: sample people, and no real money moves.</p>;
+export function PreviewNote() {
+  const live = useLive();
+  return <p className="mt-5 text-sm text-chalk-dim" role="note">{live ? "Test version: real people, practice money. Nobody is charged or paid." : "Preview: sample people, and no real money moves."}</p>;
+}
 
 /** For people who came to look or to back someone, and haven't got a goal of their own here. */
 const YourTurn = () => (
@@ -34,13 +39,19 @@ const useChasing = () => useGame((s) => s.goals.some((g) => !g.archived));
 
 export function PeopleList() {
   const chasing = useChasing();
-  const pledges = useGame((s) => s.pledges);
+  const live = useLive();
+  const { people: listedPeople, error, load } = usePeople();
+  const today = useGame((s) => s.today);
+  const samplePledges = useGame((s) => s.pledges);
+  // Opening the list is a good moment to see who's new.
+  useEffect(() => { if (live) void load(); }, [live, load]);
+  const pledges = live ? Object.fromEntries((listedPeople ?? []).filter((p) => p.mine).map((p) => [p.id, p.mine / 100])) : samplePledges;
   const listed = useGame((s) => s.profile?.listed);
   const me = useMe();
   const [order, setOrder] = useState<Order>("near");
   const [openId, setOpen] = useState<string | null>(null);
 
-  const everyone = inOrder([...SAMPLE_PEOPLE.map((p) => withPledge(p, pledges[p.id])), ...(me && listed ? [me] : [])], order);
+  const everyone = inOrder([...(live ? (listedPeople ?? []).map((p) => fromList(p, today)) : SAMPLE_PEOPLE.map((p) => withPledge(p, pledges[p.id]))), ...(me && listed ? [me] : [])], order);
   const open = everyone.find((p) => p.id === openId);
   const show = (id: string | null) => { setOpen(id); window.scrollTo({ top: 0 }); };
   const promised = Object.values(pledges).reduce(addPounds, 0);
@@ -53,6 +64,9 @@ export function PeopleList() {
       <PageHeader title="Goals that scare people">Back someone and give them a reason to finish. Win or lose, your money does good.</PageHeader>
       <Choice label="Order" value={order} onChange={setOrder} options={ORDERS} />
       {promised > 0 && <p className="mt-4 font-bold">You&apos;ve put {pounds(promised)} behind people.</p>}
+      {live && error && <p className="mt-4" role="alert">{error} <Button variant="secondary" className="ml-1" onClick={() => void load()}>Try again</Button></p>}
+      {live && !error && !listedPeople && <p className="mt-4 text-chalk-dim" role="status">Finding people…</p>}
+      {live && listedPeople && !everyone.length && <p className="mt-4 text-lg">Nobody&apos;s on the list yet. Someone has to go first.</p>}
       <ul className="mt-4 grid gap-3 lg:grid-cols-2">
         {everyone.map((p) => (
           <li key={p.id}>
@@ -62,7 +76,7 @@ export function PeopleList() {
       </ul>
       {!chasing && <YourTurn />}
       <HowItWorks />
-      <section className="mt-8">
+      {!live && <section className="mt-8">
         <h2 className="text-3xl">How it turned out</h2>
         <ul className="mt-3 divide-y">
           {SAMPLE_FINISHED.map((f) => {
@@ -74,7 +88,7 @@ export function PeopleList() {
             );
           })}
         </ul>
-      </section>
+      </section>}
       <PreviewNote />
       <p className="mt-1 text-sm text-chalk-dim">Odds are a game score worked out from each person&apos;s own steps. Backers never win money.</p>
     </>
@@ -113,14 +127,36 @@ function Row({ person: p, mine, pledge, onOpen }: { person: Person; mine: boolea
 
 function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number; onBack: () => void }) {
   const setPledge = useGame((s) => s.pledge);
-  const signedUp = useGame((s) => !!s.account);
+  const live = useLive();
+  const signedUp = useSignedUp();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const chasing = useChasing();
   const [typed, setTyped] = useState("5");
   const picked = readPounds(typed);
   const amount = picked ?? 0;
   const [cheer, setCheer] = useState(false);
   const late = endingFor(p.daysLeft) === "half";
-  const [checking, setChecking] = useState(false);
+  const [checking, setCheckingOnly] = useState(false);
+  const setChecking = (open: boolean) => { setCheckingOnly(open); setError(null); };
+  const over = !!p.claim || endingFor(p.daysLeft) === "gone";
+  const pay = async () => {
+    if (live) {
+      setBusy(true);
+      setError(null);
+      try {
+        await ask("people/pledge", { id: p.id, pence: Math.round(amount * 100) });
+        await usePeople.getState().load();
+      } catch (e) {
+        return setError(sayWhy(e));
+      } finally {
+        setBusy(false);
+      }
+    } else setPledge(p.id, amount);
+    setChecking(false);
+    setCheer(true);
+    buzz("win");
+  };
   return (
     <div className="mx-auto max-w-2xl">
       <Button variant="ghost" className="-ml-3 mb-3" onClick={onBack}><ArrowLeft /> The list</Button>
@@ -134,6 +170,7 @@ function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number
             <p className="mt-2">You&apos;ve put in {pounds(pledge)}. We&apos;ll tell you how it turns out.</p>
           </div>
         )}
+        {over ? <p className="clear-both text-lg">{p.claim ? `${p.name} says it's done, so there's no more backing to do.` : `${p.name}'s time is up, so there's no more backing to do.`}</p> : <>
         <h2 className="clear-both text-4xl">{pledge ? "Add a bit more" : `Back ${p.name}`}</h2>
         <p className="mt-2 mb-4">{late ? `${p.name} is running late, so half goes to them if they finish and half to a good cause.` : `${p.name} gets it if they make it. If not, it goes to a good cause.`}</p>
         <Choice label="How much" value={amount} onChange={(n) => setTyped(String(n))} options={AMOUNTS.map((n) => ({ value: n, label: pounds(n) }))} className="*:data-checked:border-steel *:data-checked:bg-steel *:data-checked:text-chalk *:hover:bg-slip-shade" />
@@ -144,8 +181,10 @@ function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number
         </div>
         <p id="amount-help" className="mt-2 text-slip-dim" role="status">{typed.trim() && picked === null ? "That needs to be an amount from 1p to £1,000,000." : `Anything from ${LEAST * 100}p to ${pounds(MOST)}.`}</p>
         <Button variant="paper" size="lg" className="mt-4 w-full" disabled={picked === null} onClick={() => setChecking(true)}>{picked === null ? "Add" : `Add ${pounds(amount)}`}</Button>
+        </>}
       </section>
       {pledge > 0 && !chasing && <YourTurn />}
+      {live && <KeepSafe person={p} onGone={onBack} />}
       <PreviewNote />
       <Dialog open={checking} onOpenChange={setChecking}>
         <DialogContent className="p-6">
@@ -157,8 +196,9 @@ function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number
             {late ? <li>{p.name} is late, so they get half if they finish in the next {p.daysLeft + LATE_DAYS} days. The rest goes to a good cause.</li> : <li>On time, {p.name} gets all of it. Up to 3 months late, half. The rest goes to a good cause.</li>}
             <li>It&apos;s a gift, so you don&apos;t get it back.</li>
           </ul>
-          <p className="text-base text-muted-foreground">A licensed payment company will take the card payment here. Nothing is charged in this preview.</p>
-          <Button size="lg" onClick={() => { setPledge(p.id, amount); setChecking(false); setCheer(true); buzz("win"); }}>Pay {pounds(amount)}</Button>
+          <p className="text-base text-muted-foreground">{live ? "Test version: this is practice money, so nothing is charged." : "A licensed payment company will take the card payment here. Nothing is charged in this preview."}</p>
+          {error && <p className="text-destructive" role="alert">{error}</p>}
+          <Button size="lg" disabled={busy} onClick={pay}>{busy ? "One moment…" : `Pay ${pounds(amount)}`}</Button>
           <Button variant="outline" onClick={() => setChecking(false)}>Not now</Button>
           </>}
         </DialogContent>

@@ -73,6 +73,11 @@ export const FAVOURITE_AT = (EVENS + 1) / TOP_RUNG;
 
 export function priceFor(chance: number): Price {
   const rung = LADDER.reduce((best, step, i) => (Math.abs(implied(step) - chance) < Math.abs(implied(LADDER[best]) - chance) ? i : best), 0);
+  return priceAt(rung);
+}
+
+/** The price on one rung of the ladder. */
+export function priceAt(rung: number): Price {
   const [a, b] = LADDER[rung];
   const real = implied(LADDER[rung]);
   return {

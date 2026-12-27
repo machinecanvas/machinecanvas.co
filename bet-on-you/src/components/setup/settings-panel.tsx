@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { aiAvailable, isApp } from "@/lib/native";
+import { ask, LIVE, sayWhy, usePeople } from "@/lib/live";
 import { useGame } from "@/lib/store";
 import { legsOn } from "@/lib/engine";
 import type { Goal } from "@/lib/types";
@@ -20,9 +21,10 @@ import { RewardEditor, rewardsAreValid } from "./reward-editor";
 
 export function SettingsPanel() {
   const router = useRouter();
-  const { settings, account, rewards: savedRewards, rules: savedRules, saveRewards, archiveGoal, updateSettings, reset } = useGame();
+  const { settings, account, rewards: savedRewards, rules: savedRules, saveRewards, archiveGoal, updateSettings, forgetAccount, saveProfile, profile, reset } = useGame();
   const { active, today } = useGameView();
   const [editing, setEditing] = useState<Goal | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ title: string; body: string; action: string; run: () => void } | null>(null);
 
   return (
@@ -32,6 +34,13 @@ export function SettingsPanel() {
         <Label htmlFor="name" className="mt-3 mb-2 block text-base font-bold">First name</Label>
         <Input id="name" value={settings.name} maxLength={24} autoComplete="given-name" onChange={(e) => updateSettings({ name: e.target.value })} className="max-w-sm bg-felt" />
         {account && <p className="mt-3 wrap-anywhere text-chalk-dim">Signed up with {account.email}.</p>}
+        {LIVE && account?.token && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => { void ask("account/signout").catch(() => {}); forgetAccount(); }}>Sign out</Button>
+            <Button variant="ghost" onClick={() => setConfirm({ title: "Delete your account?", body: "This takes you off the list and deletes your profile, email and backing from our server. It can't be undone. Your goals and diary stay on this phone.", action: "Delete my account", run: () => void ask("account/delete").then(() => { forgetAccount(); if (profile) saveProfile({ ...profile, listed: false }); setNote("Your account's been deleted."); void usePeople.getState().load(); }, (e) => setNote(sayWhy(e))) })}>Delete my account</Button>
+          </div>
+        )}
+        {note && <p className="mt-3" role="status">{note}</p>}
       </section>
 
       <section>
@@ -76,20 +85,20 @@ export function SettingsPanel() {
 
       <section>
         <h2 className="text-3xl">What it costs</h2>
-        <p className="mt-2 text-chalk-dim">Your goal is free for 14 days, then £1.99 a month or £12.99 a year. Looking is always free, and backing only costs what you give.</p>
+        <p className="mt-2 text-chalk-dim">This app is free for 14 days, then it&apos;s £1.99 a month or £12.99 a year. Looking is always free, and backing only costs what you give.</p>
         <Link href="/plus" className={buttonVariants({ variant: "outline", className: "mt-3" })}>See prices</Link>
       </section>
 
       <section>
         <h2 className="text-3xl">Your data</h2>
-        <p className="mt-2 text-chalk-dim">Everything is saved on this device only.{aiAvailable() && " If you allow it, Claude also gets what it needs to write your plan."}</p>
+        <p className="mt-2 text-chalk-dim">{LIVE ? "Your goals, diary and evidence are saved on this device only. Our server holds your first name and email, who you've backed, and your profile once you go on the list." : "Everything is saved on this device only."}{aiAvailable() && " If you allow it, Claude also gets what it needs to write your plan."}</p>
         {aiAvailable() && (
           <div className="mt-3 panel p-4">
             <Label htmlFor="ai" className="flex min-h-11 items-center gap-3 text-base font-bold"><Switch id="ai" checked={settings.aiConsent === true} onCheckedChange={(on) => updateSettings({ aiConsent: on })} /> Let Claude write my plans</Label>
             <p className="mt-1 text-sm text-chalk-dim">Sends Anthropic your goal, your answers to the quick questions, and the time you can give, only when you tap Make my plan. Never your name, rewards, evidence or history. Anthropic may keep it for 30 days.</p>
           </div>
         )}
-        <Button variant="destructive" className="mt-3" onClick={() => setConfirm({ title: "Clear everything?", body: "This deletes your goals, history, streak, payouts, evidence and sign-up details from this device. It can't be undone.", action: "Clear everything", run: () => { reset(); router.push("/"); } })}>Clear everything</Button>
+        <Button variant="destructive" className="mt-3" onClick={() => setConfirm({ title: "Clear everything?", body: "This deletes your goals, history, streak, payouts, evidence and sign-up details from this device. It can't be undone." + (LIVE && account?.token ? " It signs you out, but your account stays until you delete it." : ""), action: "Clear everything", run: () => { if (LIVE && account?.token) void ask("account/signout").catch(() => {}); reset(); router.push("/"); } })}>Clear everything</Button>
       </section>
 
       <Dialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>

@@ -23,7 +23,9 @@ import { HORIZONS, hoursBy } from "@/lib/road";
 import { cn } from "@/lib/utils";
 import { Flaps } from "@/components/board/price-board";
 import { Road } from "@/components/board/road";
-import { SignUpFields } from "@/components/people/sign-up";
+import { CodeForm, SignUpFields, useCode } from "@/components/people/sign-up";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { LIVE } from "@/lib/live";
 import { emailLooksRight } from "@/lib/account";
 import { CoachStyle, WakeUp } from "./about-you";
 import { AiPermission } from "./ai-permission";
@@ -52,6 +54,14 @@ function Wizard({ onDone }: { onDone: () => void }) {
   const name = draftName ?? (saved.isDemo ? saved.account?.name ?? "" : saved.settings.name);
   const [email, setEmail] = useState(saved.account?.email ?? "");
   const [adult, setAdult] = useState(!!saved.account);
+  const code = useCode();
+  const [coding, setCoding] = useState(false);
+  const introduce = async () => {
+    const known = saved.account?.token && saved.account.email === email.trim().toLowerCase();
+    if (LIVE && !known) return setCoding(await code.send(name, email));
+    saved.signUp(name, email, saved.account?.token);
+    go(1);
+  };
   // Someone adding another goal has already introduced themselves.
   const [at, setStep] = useState<number | null>(null);
   const step = at ?? (saved.isDemo || !saved.goals.length ? 0 : 1);
@@ -126,9 +136,9 @@ function Wizard({ onDone }: { onDone: () => void }) {
     onDone();
   };
 
-  const canGo = [name.trim().length > 0 && emailLooksRight(email) && adult, goal.trim().length >= 3, !busy, !!plan && plan.statement.trim().length >= 3 && legsAreValid(plan.legs), rewardsAreValid(rewards), true][step];
-  const next = [() => { saved.signUp(name, email); go(1); }, toQuestions, compile, () => go(4), () => go(5), place][step];
-  const nextLabel = ["That's me", "Next", busy ? "Making your plan…" : "Make my plan", "Set my rewards", "Check the slip", "Place bet"][step];
+  const canGo = [name.trim().length > 0 && emailLooksRight(email) && adult && !code.busy, goal.trim().length >= 3, !busy, !!plan && plan.statement.trim().length >= 3 && legsAreValid(plan.legs), rewardsAreValid(rewards), true][step];
+  const next = [introduce, toQuestions, compile, () => go(4), () => go(5), place][step];
+  const nextLabel = [code.busy && !coding ? "Sending your code…" : "That's me", "Next", busy ? "Making your plan…" : "Make my plan", "Set my rewards", "Check the slip", "Place bet"][step];
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-env(safe-area-inset-top))] max-w-4xl flex-col px-4 sm:px-6">
@@ -153,6 +163,7 @@ function Wizard({ onDone }: { onDone: () => void }) {
             <Label htmlFor="name" className="mt-8 mb-2 block text-base font-bold">Your first name</Label>
             <Input id="name" value={name} maxLength={24} autoComplete="given-name" onChange={(e) => setName(e.target.value)} className="mb-5 max-w-sm bg-felt" />
             <SignUpFields email={email} adult={adult} onEmail={setEmail} onAdult={setAdult} />
+            {code.error && !coding && <p className="mt-2 text-destructive" role="alert">{code.error}</p>}
             <div className="mt-6"><CoachStyle /></div>
           </>
         )}
@@ -284,6 +295,10 @@ function Wizard({ onDone }: { onDone: () => void }) {
           </div>
         )}
       </main>
+
+      <Dialog open={coding} onOpenChange={setCoding}>
+        <DialogContent className="p-6"><CodeForm code={code} name={name} email={email} onDone={() => { setCoding(false); go(1); }} onBack={() => setCoding(false)} /></DialogContent>
+      </Dialog>
 
       <AiPermission
         open={asking}

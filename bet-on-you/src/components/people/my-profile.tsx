@@ -5,32 +5,47 @@ import { Choice } from "@/components/choice";
 import { Confetti } from "@/components/drip/confetti";
 import { Drip } from "@/components/drip/drip";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { LIVE, useLive, usePeople, useSignedUp } from "@/lib/live";
 import { buzz } from "@/lib/native";
 import { play } from "@/lib/sound";
-import { clock, endingFor, PAUSE_DAYS, pounds, PROFILE_QUESTIONS, profileReady, SAMPLE_BACKERS, split, type Profile } from "@/lib/people";
+import { clock, endingFor, PAUSE_DAYS, pounds, PROFILE_QUESTIONS, profileReady, split, type Profile } from "@/lib/people";
 import { useGame } from "@/lib/store";
 import { useGameView } from "@/lib/use-game-view";
 import { PreviewNote } from "./people-list";
 import { PersonCard } from "./person-card";
+import { SignUp } from "./sign-up";
 import { useMe } from "./use-me";
+import { useBackers } from "./use-people-sync";
 
 export function MyProfile() {
   const { profile, saveProfile } = useGame();
   const me = useMe();
   const [editing, setEditing] = useState(false);
+  const [joining, setJoining] = useState(false);
+  const live = useLive();
+  const signedUp = useSignedUp();
+  const { me: onServer, saveError } = usePeople();
+  const listed = !!profile?.listed && (!LIVE || signedUp);
   if (!me || !profile || editing) return <Questions onDone={() => { setEditing(false); window.scrollTo({ top: 0 }); }} />;
 
   return (
     <div className="mx-auto max-w-2xl">
       <PersonCard person={me} me />
       <div className="mt-5 panel p-4">
-        <Label htmlFor="listed" className="flex min-h-11 items-center gap-3 text-base font-bold"><Switch id="listed" checked={profile.listed} onCheckedChange={(listed) => saveProfile({ ...profile, listed })} /> Put me on the list</Label>
+        <Label htmlFor="listed" className="flex min-h-11 items-center gap-3 text-base font-bold"><Switch id="listed" checked={listed} onCheckedChange={(on) => (on && live && !signedUp ? setJoining(true) : saveProfile({ ...profile, listed: on }))} /> Put me on the list</Label>
         <p className="mt-1 text-chalk-dim">People see your first name, goal, odds and these answers. Never your diary or evidence.</p>
+        {live && listed && onServer?.hidden && <p className="mt-2 font-bold" role="status">You&apos;re off the list while we look into a report about your profile.</p>}
+        {live && listed && saveError && <p className="mt-2 text-destructive" role="alert">The list hasn&apos;t been updated. {saveError}</p>}
       </div>
-      {profile.listed && <Backers />}
+      <Dialog open={joining && !signedUp} onOpenChange={setJoining}>
+        {/* Filling this in is them asking to be listed, so it goes on as soon as they're signed up. */}
+        <DialogContent className="p-6"><SignUp why="Go on the list" onDone={() => saveProfile({ ...profile, listed: true })} onClose={() => setJoining(false)} /></DialogContent>
+      </Dialog>
+      {listed && <Backers />}
       <Claim name={me.name} pot={me.pot} daysLeft={me.daysLeft} profile={profile} />
       {!profile.claim && !profile.paused && endingFor(me.daysLeft) !== "gone" && <Pause onPause={() => saveProfile({ ...profile, paused: true })} />}
       {profile.paused && <p className="mt-5 text-chalk-dim">You&apos;ve used your {PAUSE_DAYS}-day pause.</p>}
@@ -40,19 +55,24 @@ export function MyProfile() {
   );
 }
 
-const Backers = () => (
+function Backers() {
+  const backers = useBackers();
+  if (!backers.length) return null;
+  return (
   <section className="mt-5 panel p-5">
     <h2 className="text-3xl">Behind you</h2>
     <ul className="mt-2 divide-y text-lg">
-      {SAMPLE_BACKERS.map((b) => <li key={b.name} className="flex justify-between gap-4 py-2"><span>{b.name}</span><b>{pounds(b.amount)}</b></li>)}
+      {backers.map((b, i) => <li key={i} className="flex justify-between gap-4 py-2"><span>{b.name}</span><b>{pounds(b.amount)}</b></li>)}
     </ul>
   </section>
-);
+  );
+}
 
 /** The finish: say it's done, show the proof, and the money is theirs. */
 function Claim({ name, pot, daysLeft, profile }: { name: string; pot: number; daysLeft: number; profile: Profile }) {
   const saveProfile = useGame((s) => s.saveProfile);
   const today = useGame((s) => s.today);
+  const live = useLive();
   const { theirs, cause } = split(pot, endingFor(daysLeft));
   const [open, setOpen] = useState(false);
   const [cheer, setCheer] = useState(false);
@@ -63,7 +83,7 @@ function Claim({ name, pot, daysLeft, profile }: { name: string; pot: number; da
       {cheer && <Confetti />}
       <Drip mood="cheer" hat="crown" className="float-right w-24" />
       <h2 className="text-5xl text-steel">{name}, you did it!</h2>
-      <p className="mt-3 text-lg">{theirs ? `Once your proof is checked, ${pounds(theirs)} goes to your bank.${cause ? ` The other ${pounds(cause)} goes to a good cause.` : ""}` : "You backed yourself, and you were right."}</p>
+      <p className="mt-3 text-lg">{theirs ? `Once your proof is checked, ${pounds(theirs)} ${live ? "of practice money is yours" : "goes to your bank"}.${cause ? ` The other ${pounds(cause)} goes to a good cause.` : ""}` : "You backed yourself, and you were right."}</p>
       <p className="mt-3 wrap-break-word"><b>Your proof:</b> {profile.claim.proof}</p>
       <Button variant="ghost" className="mt-2 -ml-3 underline underline-offset-4 hover:bg-slip-shade hover:text-slip-ink" onClick={() => { setCheer(false); saveProfile({ ...profile, claim: undefined }); }}>I&apos;m not there yet</Button>
     </section>

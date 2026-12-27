@@ -1,8 +1,8 @@
 name: Bet On You AI server
 
-# Puts the plan-writing server on Vercel. It has no screens, so this doesn't make the app public.
+# Puts the server, which writes plans and holds accounts, on Vercel. It has no screens, so this doesn't make the app public.
 # Start it by adding the "ai-server" label to a pull request, or from the Actions tab once this file is on main.
-# Both keys live in the "ai-server" environment, which should require the owner's approval.
+# The keys live in the "ai-server" environment, which should require the owner's approval.
 on:
   workflow_dispatch:
   pull_request:
@@ -37,6 +37,9 @@ jobs:
           VERCEL: ${{ runner.temp }}/vercel/node_modules/.bin/vercel
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          REPORTS_TO: ${{ secrets.REPORTS_TO }}
         run: scripts/deploy-ai.sh
 
   # Holds no keys, so it needs no approval. The "ai-check" label runs it alone.

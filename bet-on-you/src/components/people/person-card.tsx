@@ -29,7 +29,7 @@ export function PersonCard({ person: p, me }: { person: Person; me?: boolean }) 
         </div>
         <p className="mt-2 flex justify-between gap-3 text-sm font-bold"><span>{p.done.toLocaleString("en-GB")} steps done</span><span>{p.left.toLocaleString("en-GB")} to go</span></p>
         <dl className="mt-6 grid gap-4 text-lg leading-snug">
-          {[["What scares me", p.scares], ["Why it matters", p.why], ["How you'll know I've done it", p.proof], ["What I'd do with the money", p.help]].map(([q, a]) => (
+          {[["What scares me", p.scares], ["Why it matters", p.why], ["How you'll know I've done it", p.proof], ["What I'd do with the money", p.help], ...(p.claim ? [["I've done it. Here's my proof", p.claim]] : [])].map(([q, a]) => (
             <div key={q}><dt className="text-base text-chalk-dim">{q}</dt><dd className="font-bold wrap-break-word">{a}</dd></div>
           ))}
         </dl>

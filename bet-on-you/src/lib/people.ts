@@ -1,5 +1,5 @@
 import { addDays, diffDays } from "./dates";
-import { priceFor, type Price } from "./odds";
+import { priceAt, priceFor, type Price } from "./odds";
 import type { HatId } from "./points";
 import { stopDay } from "./road";
 import type { DateKey, Goal } from "./types";
@@ -81,7 +81,43 @@ export interface Person extends Pick<Profile, Answer> {
   backers: number;
   /** Days to their end date. Below nought is late. */
   daysLeft: number;
+  /** Their proof, once they say they've done it. */
+  claim?: string;
 }
+
+/* ---------- The real list, as the server sends it ---------- */
+
+export interface ListedPerson extends Pick<Profile, Answer> {
+  id: string;
+  name: string;
+  goal: string;
+  hat: HatId | null;
+  rung: number;
+  done: number;
+  left: number;
+  due: DateKey;
+  claim: { proof: string; on: DateKey } | null;
+  pence: number;
+  backers: number;
+  /** What the person looking has put behind them. */
+  mine: number;
+}
+export interface PeopleAnswer {
+  people: ListedPerson[];
+  /** Null for someone with no account. */
+  me: { listed: boolean; hidden: boolean; due: DateKey | null; backers: { name: string; pence: number }[] } | null;
+}
+
+export const fromList = ({ rung, due, claim, pence, ...p }: ListedPerson, today: DateKey): Person =>
+  ({ ...p, price: priceAt(rung), pot: pence / 100, daysLeft: daysTo(due, claim?.on ?? today), claim: claim?.proof });
+
+export const REPORT_REASONS = [
+  { value: "rude", label: "Rude or hateful" },
+  { value: "fake", label: "Fake or a scam" },
+  { value: "danger", label: "Dangerous" },
+  { value: "other", label: "Something else" },
+] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number]["value"];
 
 /** The quick picks. Anything from a penny to a million can be typed in. */
 export const AMOUNTS = [2, 5, 10, 20, 50];

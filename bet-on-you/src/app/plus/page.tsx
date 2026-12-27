@@ -15,7 +15,7 @@ const List = ({ items }: { items: string[] }) => (
 export default function PlusPage() {
   return (
     <>
-      <PageHeader title={`${TRIAL_DAYS} days free`}>Chase your own goal free for {TRIAL_DAYS} days, then pick what suits you. Looking is always free, and backing only costs what you give.</PageHeader>
+      <PageHeader title={`${TRIAL_DAYS} days free`}>This app is free for {TRIAL_DAYS} days, then it&apos;s £1.99 a month, or less if you pay yearly. Looking is always free, and backing only costs what you give.</PageHeader>
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="panel-slip p-5 text-slip-ink">
           <Drip mood="cheer" hat="crown" className="float-right w-20" />

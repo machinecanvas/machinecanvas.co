@@ -7,6 +7,7 @@ import { LevelUp } from "@/components/drip/level-up";
 import { Opening } from "@/components/you/opening";
 import { setSound } from "@/lib/sound";
 import { STORAGE_KEY, useGame } from "@/lib/store";
+import { usePeopleSync } from "@/components/people/use-people-sync";
 import { usePhoneSync } from "./use-phone-sync";
 import { useMorningBell } from "./use-morning-bell";
 
@@ -35,6 +36,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useMorningBell();
   usePhoneSync();
+  usePeopleSync();
 
   return (
     <MotionConfig reducedMotion="user">

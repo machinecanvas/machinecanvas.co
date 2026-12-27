@@ -90,13 +90,26 @@ ANTHROPIC_API_KEY=...
 - **Rules don't depend on the model:** `fitPlan` holds every plan to the person's time and days, and the alcohol and gambling warnings are the app's own.
 - **Goals that could hurt someone** get a message, not a plan.
 - **What's sent**, once the person agrees: the goal, minutes, free days, timescale and answers to the three questions. Never the name, rewards or history. This model needs 30-day data retention.
-- **The server:** `BUILD_TARGET=server` builds the AI route and no screens, and answers only the iPhone app. It runs on Vercel as `bet-on-you-ai`, where `ANTHROPIC_API_KEY` is set as a sensitive variable for production only. `scripts/deploy-ai.sh` sets it all up and `scripts/check-ai.sh` tests it, both run by the `ai-server` label once the owner approves.
+- **The server:** `BUILD_TARGET=server` builds the server routes and no screens, and answers only the iPhone app. It also holds accounts. It runs on Vercel as `bet-on-you-ai`, where `ANTHROPIC_API_KEY` is set as a sensitive variable for production only. `scripts/deploy-ai.sh` sets it all up and `scripts/check-ai.sh` tests it, both run by the `ai-server` label once the owner approves.
 - **Cost:** each plan is billed. The app's origin can be faked, so the guards are a rate limit per address in Vercel's firewall and prepaid credit with auto-reload off.
+
+## Accounts
+
+The server holds accounts and the real People list. Built and tested, not switched on yet: a build without `NEXT_PUBLIC_ACCOUNTS=1` keeps using samples and never asks for a code.
+
+- **Signing up:** first name, email and an over-18 tick, then a 6-number code by email. It works once, for 10 minutes and 5 tries. The server keeps only scrambled codes and sign-in tokens.
+- **What the server holds:** name, email, and, once someone goes on the list, their goal, four answers, odds, step count and end date. Diaries, evidence and rewards stay on the phone.
+- **The rules** are in `src/lib/server/list.ts`. Once a goal is backed it can't be swapped, and its date moves only for the one pause. Steps and odds come from the phone, so a person could fake them.
+- **Practice money:** backing on the real list is counted in `practice_pledges`. No payment is taken.
+- **Keeping it safe:** rude words, links and phone numbers are refused. People can report and block. Three reports from different people take someone off the list until `hidden_at` is cleared in the database.
+- **Database:** Postgres (planned: Neon), set up by `db/schema.sql`. Email goes through Resend from `machinecanvas.co`, which has to be verified there first.
+- **Switching on:** add `DATABASE_URL`, `RESEND_API_KEY` and `REPORTS_TO` to the `ai-server` environment, run the `ai-server` label, then set `NEXT_PUBLIC_ACCOUNTS: "1"` in `bet-on-you-testflight.yml`.
+- **Testing:** `TEST_DATABASE_URL=postgres://… npm test` runs the server tests against a throwaway database, which is wiped each time. Without it they're skipped.
 
 ## Still simulated
 
-- **People.** Your goal goes on a profile with four answers, and other people can put money behind it. Finish on time and you get all of it, up to 91 days late and you get half, and the rest goes to a good cause. A backed goal runs a year at most, with one 30-day pause. Anyone can look without signing up. Backing or placing a goal asks for a first name, an email and an over-18 tick, which stay on the device for now (`src/lib/account.ts`). For now this is a working mock-up: the people and backers are samples in `src/lib/people.ts`, pledges are saved on the device, and no payment is taken. Going live needs accounts, a database, proof checks, reporting and blocking, a charity that has agreed, and a payment company. The plan is Mangopay, because backers pay upfront and Stripe is reported to hold money for only 90 days in the UK. Mangopay hasn't been asked yet, so its approval, fees and a 16-month hold all need confirming.
+- **People.** Your goal goes on a profile with four answers, and other people can put money behind it. Finish on time and you get all of it, up to 91 days late and you get half, and the rest goes to a good cause. A backed goal runs a year at most, with one 30-day pause. Anyone can look without signing up. Backing or placing a goal asks for a first name, an email and an over-18 tick. Until accounts are switched on this is a working mock-up: the people and backers are samples in `src/lib/people.ts`, pledges are saved on the device, and no payment is taken. Going live needs accounts switched on, proof checks, a charity that has agreed, and a payment company. The plan is Mangopay, because backers pay upfront and Stripe is reported to hold money for only 90 days in the UK. Mangopay hasn't been asked yet, so its approval, fees and a 16-month hold all need confirming.
 - **The coach's voice.** Every spoken line is a recording in `public/voice/`, made once with ElevenLabs (voice "Charlie", model `eleven_v4`), so it works offline and costs nothing to play. A line's file is named after its words. Reword or add one and `speak.test.ts` fails until it has a recording. That Charlie is due to be withdrawn on 31 December 2026; the same actor's "Charlie (from ElevenLabs Default Voices)" in the voice library is the nearest match for new lines.
 - **The live coach's senses.** It reacts to the timer, to you leaving the tab, and to movement or sound if you turn on the camera or mic. Both are read on the device; nothing is recorded or sent.
 - **The morning bell** only rings while the app is open in a tab. Reaching a closed app needs a push server.
-- **Data** lives in one browser, with no accounts or sync.
+- **Goals and history** live on one device and don't sync, even with an account.

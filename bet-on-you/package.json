@@ -29,6 +29,8 @@
     "lucide-react": "^1.96.0",
     "motion": "^15.0.3",
     "next": "16.5.3",
+    "obscenity": "^0.4.6",
+    "postgres": "^3.4.12",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "shadcn": "^4.24.1",

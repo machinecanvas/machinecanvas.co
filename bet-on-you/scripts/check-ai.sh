@@ -15,6 +15,15 @@ HOME_PAGE=$(code "$URL/"); echo "Home page: $HOME_PAGE"
 STRANGER=$(code -d '{}' "$URL/api/plan"); echo "Stranger: $STRANGER"
 [ "$STRANGER" = 403 ] || { echo "Strangers should be refused"; exit 1; }
 
+# Only the count is printed, as these logs are public.
+LIST=$(mktemp)
+ACCOUNTS=$(curl -sS --max-time 20 -o "$LIST" -w '%{http_code}' -H 'Origin: capacitor://localhost' -H 'Content-Type: application/json' -d '{}' "$URL/api/people/list")
+case $ACCOUNTS in
+  200) echo "Accounts: on, $(jq '.people | length' "$LIST") on the list" ;;
+  503) echo "Accounts: not switched on yet" ;;
+  *) echo "Accounts: got $ACCOUNTS"; exit 1 ;;
+esac
+
 curl -sS --max-time 70 -w 'Status %{http_code} after %{time_total}s\n' -o "$OUT" -H 'Origin: capacitor://localhost' -H 'Content-Type: application/json' "$URL/api/plan" \
   -d '{"goal":"Open my own bakery","minutesPerDay":60,"daysPerWeek":5,"months":12,"level":"new","have":"A good oven and a sister who does accounts","hurdle":"I work full time"}'
 jq . "$OUT"
