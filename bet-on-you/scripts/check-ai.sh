@@ -5,8 +5,15 @@ URL=${1:-https://bet-on-you-ai.vercel.app}
 OUT=$(mktemp)
 
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
-[ "$(code "$URL/")" = 404 ] || { echo "The home page should show nothing"; exit 1; }
-[ "$(code -d '{}' "$URL/api/plan")" = 403 ] || { echo "Strangers should be refused"; exit 1; }
+# A new address takes a moment to reach everywhere. The icon isn't under /api, so waiting doesn't use up the limit.
+for _ in $(seq 30); do READY=$(code "$URL/icon.svg" || true); [ "$READY" = 200 ] && break; sleep 2; done
+echo "Server ready: $READY"
+[ "$READY" = 200 ]
+
+HOME_PAGE=$(code "$URL/"); echo "Home page: $HOME_PAGE"
+[ "$HOME_PAGE" = 404 ] || { echo "The home page should show nothing"; exit 1; }
+STRANGER=$(code -d '{}' "$URL/api/plan"); echo "Stranger: $STRANGER"
+[ "$STRANGER" = 403 ] || { echo "Strangers should be refused"; exit 1; }
 
 curl -sS --max-time 70 -w 'Status %{http_code} after %{time_total}s\n' -o "$OUT" -H 'Origin: capacitor://localhost' -H 'Content-Type: application/json' "$URL/api/plan" \
   -d '{"goal":"Open my own bakery","minutesPerDay":60,"daysPerWeek":5,"months":12,"level":"new","have":"A good oven and a sister who does accounts","hurdle":"I work full time"}'
