@@ -101,7 +101,7 @@ export interface Sign {
 /** How the coach talks to them. */
 export type Tone = "kind" | "cheeky" | "tough";
 /** What usually gets in their way. */
-export type Excuse = "phone" | "tired" | "lost" | "fear";
+export type Excuse = "phone" | "tired" | "lost" | "money" | "fear";
 
 export interface Settings {
   name: string;

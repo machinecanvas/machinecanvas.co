@@ -31,8 +31,8 @@ export function CoachStyle() {
   return (
     <div className="grid gap-6">
       <div>
-        <p className="mb-2 font-bold">What usually stops you?</p>
-        <Choice label="What usually stops you" value={excuse ?? ""} onChange={(v) => v && update({ excuse: v })} options={EXCUSES} />
+        <p className="mb-2 font-bold">What usually stops you achieving your goals?</p>
+        <Choice label="What usually stops you achieving your goals" value={excuse ?? ""} onChange={(v) => v && update({ excuse: v })} options={EXCUSES} />
       </div>
       <div>
         <p className="mb-2 font-bold">How should your coach talk to you?</p>

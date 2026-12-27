@@ -10,6 +10,7 @@ export const EXCUSES: { value: Excuse; label: string }[] = [
   { value: "phone", label: "My phone" },
   { value: "tired", label: "I'm tired" },
   { value: "lost", label: "Not knowing where to start" },
+  { value: "money", label: "Money" },
   { value: "fear", label: "Scared I'll fail" },
 ];
 
@@ -26,6 +27,7 @@ const FOR_EXCUSE: Record<Excuse, string> = {
   phone: "Is it the phone again? Put it face down and move.",
   tired: "Tired is allowed. Do two minutes tired, then decide.",
   lost: "You don't need the whole plan. You need the first move.",
+  money: "Money can wait a minute. Start with the bit that costs nothing.",
   fear: "Scared means it matters. Do it scared.",
 };
 
