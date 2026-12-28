@@ -9,6 +9,7 @@ It runs as a private page on claude.ai, which lets it ask Claude through the vie
 | `index.html` | Layout and styles |
 | `parse.js` | Reads WhatsApp TXT/ZIP, Messenger and Instagram JSON/ZIP, Android SMS Backup & Restore XML, iPhone CSV and pasted text |
 | `analyse.js` | The questions put to Claude, and the scoring |
+| `share.js` | The anonymous share picture. It only receives the score, type and pattern ratings |
 | `app.js` | The buttons, the report and saved scores |
 | `example.js` | The invented example report |
 

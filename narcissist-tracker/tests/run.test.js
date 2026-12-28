@@ -74,3 +74,11 @@ test('long chats: parts fit the request limit, cover start to end, and a retry r
   assert.equal((await A.analyse(m, ask, undefined, done)).score, 50);
   assert.equal(calls, 3 + 5);
 });
+
+test('share picture gets no messages, dates, explanations or names', () => {
+  const m = chat(10).map(x => ({ ...x, text: 'SECRET Sam', t: 1234567 })), r = A.buildReport({ ...full(7), summary: 'SECRET' }, m, { read: 10, total: 10 });
+  const f = require('../share.js').cardFacts(r);
+  assert.deepEqual(Object.keys(f).sort(), ['band', 'example', 'score', 'top', 'type']);
+  assert.deepEqual(f.top.map(t => Object.keys(t).join()), Array(3).fill('name,strength'));
+  assert.ok(!/SECRET|Sam|1234567/.test(JSON.stringify(f)));
+});

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
 <title>Narcissist tracker</title>
-<meta name="claude:search" content="A tool that reads exported chats from WhatsApp, Messenger, Instagram and phone texts, and scores from 0 to 100% how closely one person's messages match narcissistic patterns, with the closest type and quotes. The score fills a hand mirror on a daffodil-yellow page. Also: narc test, toxic chat analyser, message analyser.">
+<meta name="claude:search" content="A tool that reads exported chats from WhatsApp, Messenger, Instagram and phone texts, and scores from 0 to 100% how closely one person's messages match narcissistic patterns, with the closest type and quotes. It can make an anonymous picture of the score to share. The score fills a hand mirror on a daffodil-yellow page. Also: narc test, toxic chat analyser, message analyser.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Gabarito:wght@700;800&display=swap">
 <style>
@@ -45,6 +45,7 @@ details{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:12px 
 .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--hot);border-radius:6px}
 .bub{background:var(--glass);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:9px 14px;margin:8px 0;width:fit-content;max-width:100%;overflow-wrap:anywhere;white-space:pre-line}
 .bub small{display:block;color:var(--soft);font-size:13px}
+.card{display:block;width:min(100%,340px);height:auto;border-radius:16px;border:1px solid var(--line)}
 .inner{padding:0 0 16px}
 ol,ul{margin:0;padding-left:20px;display:grid;gap:8px;overflow-wrap:anywhere}
 .time{list-style:none;padding:0}.time li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -95,5 +96,5 @@ ol,ul{margin:0;padding-left:20px;display:grid;gap:8px;overflow-wrap:anywhere}
  <p class="sub">The score shows how closely messages match narcissistic patterns. Only a mental health professional who has assessed someone can diagnose narcissistic personality disorder.</p></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
-<script src="parse.js" defer></script><script src="analyse.js" defer></script><script src="example.js" defer></script><script src="app.js" defer></script>
+<script src="parse.js" defer></script><script src="analyse.js" defer></script><script src="example.js" defer></script><script src="share.js" defer></script><script src="app.js" defer></script>
 </body></html>

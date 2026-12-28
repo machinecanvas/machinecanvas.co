@@ -5,7 +5,7 @@
   const n = x => x.toLocaleString('en-GB');
   const KEY = 'narc-tracker-saved';
   const S = { chats: [], them: new Set(), me: new Set(), meTouched: false, report: null, ctl: null, busy: false, done: [], sig: '' };
-  let sample = null, maxShots = 0;
+  let sample = null, maxShots = 0, downloads = null, card = null;
 
   const say = t => { $('msg').textContent = t || ''; $('msg').hidden = !t; };
   const WHY = {
@@ -56,7 +56,14 @@
       <p>Open a pattern to see the messages. The strongest three at the heart of narcissism count for 60%, and the strongest three in how they treat you for 40%.</p>
       <div class="traits">${[1, 0].map(core => `<div><h3 style="margin:14px 0 4px">${core ? 'Heart of narcissism' : 'How they treat you'}</h3>${r.traits.filter(t => t.core == core).sort((a, b) => b.strength - a.strength).map((t, i) => `<details${i ? '' : ' open'}><summary><div class="lab"><span>${esc(t.name)}</span><b>${t.strength}/10</b></div>${bar(t.strength, 10)}</summary><div class="inner"><p>${esc(t.why || 'Nothing clear found.')}</p>${t.quotes.map(bubble).join('')}</div></details>`).join('')}</div>`).join('')}</div></div></section>
     <section class="band"><div class="split"><div class="stack"><h2>Turning points</h2><ul class="time">${r.moments.map(m => `<li><b>${esc(day(m.t) || 'No date')}</b><div>${esc(m.what)}<div class="bub"><small>${m.role === 'THEM' ? 'Them' : m.role === 'ME' ? 'You' : 'Someone else'}</small>${esc(m.text.slice(0, 300))}</div></div></li>`).join('') || '<li>None stood out.</li>'}</ul></div>
-      <div class="stack"><h2>What points the other way</h2><ul>${r.against.map(x => `<li>${esc(x)}</li>`).join('') || '<li>Nothing was found.</li>'}</ul><h3>Other things it could be</h3><ul>${r.otherReasons.map(x => `<li>${esc(x)}</li>`).join('') || '<li>Nothing else was suggested.</li>'}</ul></div></div></section>`;
+      <div class="stack"><h2>What points the other way</h2><ul>${r.against.map(x => `<li>${esc(x)}</li>`).join('') || '<li>Nothing was found.</li>'}</ul><h3>Other things it could be</h3><ul>${r.otherReasons.map(x => `<li>${esc(x)}</li>`).join('') || '<li>Nothing else was suggested.</li>'}</ul></div></div></section>
+    <section class="band"><div class="split"><div class="stack"><h2>Share it without naming anyone</h2>
+      <p>This picture has the score, the type and the top patterns. It has no name, photo, messages or dates.</p>
+      <p><b>People may still guess who it is</b> if you post it from your own account or add a comment about them. If this person frightens you, posting it could make things worse.</p>
+      <div class="row"><button class="go" id="savecard"${downloads ? '' : ' hidden'}>Save picture</button></div>
+      <p class="sub" id="cardmsg" role="status">${downloads ? '' : HOLD}</p></div>
+      <div><img class="card" id="card" alt="Share picture: ${r.score}%, ${esc(r.type?.name || r.band)}"></div></div></section>`;
+    makeCard(r, example);
     if (!example) {
       $('save').onclick = () => {
         try {
@@ -67,6 +74,19 @@
       $('copy').onclick = () => navigator.clipboard.writeText(asText(r)).then(() => { $('did').textContent = 'Copied.'; }, () => { $('did').textContent = 'This browser would not copy it.'; });
       $('wipe').onclick = wipe;
     }
+  }
+  const HOLD = 'To save it, press and hold the picture, or right-click it on a computer.';
+  let cardNo = 0;
+  async function makeCard(r, example) {
+    const mine = ++cardNo; card = null;
+    const blob = await Share.drawCard(document.createElement('canvas'), Share.cardFacts(r, example));
+    if (mine !== cardNo || !blob) return;
+    card = blob;
+    const rd = new FileReader(); rd.onload = () => { if (mine === cardNo) $('card').src = rd.result; }; rd.readAsDataURL(blob);
+    $('savecard').onclick = async () => {
+      try { await downloads.save({ filename: 'my-score.png', data: card }); $('cardmsg').textContent = 'Done. You can now post it from your photos or files.'; }
+      catch (e) { $('cardmsg').textContent = e?.code === 'declined' ? 'Not saved.' : HOLD; }
+    };
   }
   const asText = r => [`Narcissist tracker: ${r.score}% (${r.band})`, `Type: ${r.type?.name || 'No clear type'}`, '', r.summary, r.type ? r.typeWhy : '', '',
     ...r.traits.flatMap(t => [`${t.name}: ${t.strength}/10. ${t.why}`, ...t.quotes.map(q => `   ${day(q.t)} "${q.text}"`)]), '',
@@ -216,6 +236,7 @@
   }
   if (hot?.ready) hot.ready(start); else start(hot?.data);
 
+  window.claude?.use?.('downloads').then(d => { downloads = d; if (d) { $('savecard').hidden = false; $('cardmsg').textContent = ''; } });
   window.claude?.use?.('sample').then(async s => {
     sample = s; if (!s) return;
     const lim = await s.limits().catch(() => null);
