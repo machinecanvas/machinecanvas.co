@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Narcissist tracker</title>
+<meta name="claude:search" content="A tool that reads exported chats from WhatsApp, Messenger, Instagram and phone texts, and scores from 0 to 100% how closely one person's messages match narcissistic patterns, with the closest type and quotes. It can make an anonymous picture of the score to share. The score fills a hand mirror on a daffodil-yellow page. Also: narc test, toxic chat analyser, message analyser.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Gabarito:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:light-dark(#ffd426,#17301f);--onsun:light-dark(#17301f,#ffe680);--bg:light-dark(#fffdf3,#0f2016);--panel:light-dark(#fff,#1c3626);--ink:light-dark(#17301f,#f6f3df);--soft:light-dark(#4d6153,#b9c8b8);--line:light-dark(#d9dcc4,#3a5644);--hot:light-dark(#c93a12,#ff8f5f);--onhot:light-dark(#fff,#241005);--glass:light-dark(#fff8d4,#0c1a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+a{color:inherit;font-weight:700}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Gabarito,Figtree,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,52px);font-weight:800}h2{font-size:clamp(26px,4vw,36px);font-weight:800}h3{font-size:20px}
+p{margin:0;max-width:66ch;overflow-wrap:anywhere}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.band>*{max-width:1160px;margin-inline:auto}
+.sun{background:var(--sun);color:var(--onsun)}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(20px,4vw,56px);align-items:center}
+.stack{display:grid;gap:16px;align-content:start}
+button,.btn,summary,select,input,textarea{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:9px 18px;border:2px solid var(--ink);border-radius:12px;background:var(--panel);color:var(--ink);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.go{background:var(--hot);border-color:var(--hot);color:var(--onhot);font-size:18px;padding:12px 26px}
+button:disabled{opacity:.5;cursor:default}
+.plain{border:0;background:none;text-decoration:underline;padding:9px 6px;color:inherit}
+:focus-visible,.btn:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.drop{background:var(--panel);color:var(--ink);border:2px dashed var(--ink);border-radius:20px;padding:22px}
+.drop.over{border-style:solid;border-color:var(--hot)}
+input[type=text],textarea{width:100%;padding:11px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
+textarea{min-height:120px;resize:vertical}
+.mirror{width:min(100%,330px);margin:auto;text-align:center}.mirror svg{display:block;width:100%;height:auto;overflow:visible}
+.mirror .big{font:800 62px Gabarito,sans-serif}.fill{transition:transform 1s cubic-bezier(.2,.8,.2,1)}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+.sub{color:var(--soft);font-size:14.5px}.sun .sub{color:inherit}.panel .sub,.drop .sub{color:var(--soft)}
+.panel{background:var(--panel);color:var(--ink);border-radius:20px;padding:clamp(18px,3vw,28px)}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px;max-height:330px;overflow:auto;padding:4px}
+.picks label{display:flex;gap:10px;align-items:center;min-height:52px;padding:6px 12px;border:2px solid var(--line);border-radius:12px;cursor:pointer;line-height:1.25;overflow-wrap:anywhere}
+.picks label:has(:checked){border-color:var(--hot);background:var(--glass)}.picks input{width:20px;height:20px;flex:none;accent-color:var(--hot)}
+.err{background:var(--panel);color:var(--ink);border:2px solid var(--hot);border-radius:12px;padding:12px 16px}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,48px)}
+.traits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(20px,4vw,48px)}
+details{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:12px 0;min-height:44px;list-style:none;font-weight:600}summary::-webkit-details-marker{display:none}
+.lab{display:flex;justify-content:space-between;gap:12px}.lab b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--hot);border-radius:6px}
+.bub{background:var(--glass);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:9px 14px;margin:8px 0;width:fit-content;max-width:100%;overflow-wrap:anywhere;white-space:pre-line}
+.bub small{display:block;color:var(--soft);font-size:13px}
+.card{display:block;width:min(100%,340px);height:auto;border-radius:16px;border:1px solid var(--line)}
+.inner{padding:0 0 16px}
+ol,ul{margin:0;padding-left:20px;display:grid;gap:8px;overflow-wrap:anywhere}
+.time{list-style:none;padding:0}.time li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.saved li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}.saved{list-style:none;padding:0}
+.lines{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:20px}.lines b{display:block;font:800 24px Gabarito,sans-serif}
+@media(max-width:640px){.hero,.split,.traits{grid-template-columns:minmax(0,1fr)}.time li{grid-template-columns:minmax(0,1fr);gap:0}.mirror{width:min(76%,280px)}}
+</style></head><body>
+<header class="band sun"><div class="hero">
+ <div class="stack">
+  <h1>Narcissist tracker</h1>
+  <p>Add your messages with someone and get a score out of 100%, the closest type of narcissist, and the messages behind it.</p>
+  <div class="drop stack" id="drop">
+   <div class="row"><label class="btn go">Add chat files<input type="file" id="files" multiple accept=".zip,.txt,.json,.xml,.csv,.tsv"></label>
+   <label class="btn" id="shotbtn" hidden>Add screenshots<input type="file" id="shots" multiple accept="image/png,image/jpeg,image/webp"></label>
+   <button id="pastebtn" aria-expanded="false" aria-controls="pastebox">Paste messages</button></div>
+   <div id="pastebox" class="stack" hidden><label for="paste">One message per line, with the name first, like <b>Sam: you never listen</b></label><textarea id="paste"></textarea><div><button id="addpaste">Add these messages</button></div></div>
+   <p><a href="#how" id="howlink">How do I get my messages?</a></p>
+   <p class="sub">WhatsApp, Messenger, Instagram and phone texts. Your files are opened on this page. Only chats with the person you pick go to Claude, through your own account, without the sender names. Screenshots go to Claude when you add them. Nothing is kept unless you save a score.</p>
+  </div>
+  <p id="msg" role="status" class="err" hidden></p>
+ </div>
+ <div class="mirror"><div id="mirror"></div><p id="mirrorcap" class="sub" style="margin:auto"></p></div>
+</div></header>
+
+<section class="band" id="setup" hidden><div class="stack">
+ <h2>Who is this about?</h2>
+ <p id="loaded" class="sub"></p>
+ <input type="text" id="find" placeholder="Search names" aria-label="Search names">
+ <p>Tick every name they use. They may be saved differently in each app.</p>
+ <div class="picks" id="them"></div>
+ <div id="mebox" class="stack" hidden><h3>Which of these is you?</h3><div class="picks" id="me"></div></div>
+ <div class="row"><button class="go" id="run" disabled>Get the score</button><button id="stop" hidden>Stop</button><button class="plain" id="clear">Remove all messages</button></div>
+ <p id="prog" role="status"></p>
+</div></section>
+
+<main id="report"></main>
+
+<section class="band" id="savedbox" hidden><div class="stack"><h2>Saved scores</h2><p class="sub">Kept in this browser only, without any messages. Anyone who uses this browser on your account could see them.</p><ul class="saved" id="saved"></ul></div></section>
+
+<section class="band" id="how"><div class="stack"><h2>Getting your messages out</h2><p>Pick the app you talked on. If you used several, do each one and add all the files together. Blocking someone does not delete the old chat, so you can usually still save it.</p><div class="split">
+ <details open><summary><h3>iPhone texts, the whole history</h3></summary><div class="inner stack"><p>You need a Windows PC or Mac, a cable, and a program called iMazing. Its free trial only exports a few messages, so test it with those before paying.</p><ol><li>Download iMazing from <a href="https://imazing.com">imazing.com</a> and open it.</li><li>Plug in your iPhone, unlock it, and tap <b>Trust</b> if it asks. A backup may run first, which can take a while.</li><li>Click your iPhone on the left, then <b>Messages</b> at the top.</li><li>Click your chat with them. If they have changed number, select each chat.</li><li>Click <b>Export</b>, then <b>Export to CSV</b>. Leave “Include header row” and “Include chat session name” ticked.</li><li>Open this page on that computer, press <b>Add chat files</b> and choose the CSV file.</li></ol></div></details>
+ <details open><summary><h3>iPhone texts, free with screenshots</h3></summary><div class="inner stack"><p>No computer needed. This suits shorter chats, or a sample of a long one.</p><ol><li>Open the chat in Messages and scroll to where you want to start.</li><li>Press the side button and volume up together. On an iPhone with a Home button, press that and the side or top button.</li><li>Scroll down until the last message is near the top, and take the next one.</li><li>For a long history, take 50 to 100 from different months. Include ordinary days as well as bad ones, or the score will not be fair.</li><li>Press <b>Add screenshots</b> here and choose them all.</li></ol></div></details>
+ <details open><summary><h3>Android texts</h3></summary><div class="inner stack"><ol><li>Install <b>SMS Backup &amp; Restore</b> from the Play Store and open it.</li><li>Set up a backup with <b>Messages</b> on and call logs off.</li><li>Choose to save it on your phone, then back up now.</li><li>Press <b>Add chat files</b> here and pick the XML file whose name starts with “sms”.</li><li>The file holds everyone’s texts. Search for the person’s name and tick it. Only chats they are in go to Claude.</li></ol></div></details>
+ <details open><summary><h3>WhatsApp</h3></summary><div class="inner stack"><ol><li>Open the chat with them.</li><li>On iPhone, tap their name at the top and scroll down. On Android, tap the three dots, then <b>More</b>.</li><li>Tap <b>Export chat</b>, then <b>Without media</b>.</li><li>Save it to Files on iPhone, or to Drive or your files on Android.</li><li>Press <b>Add chat files</b> here and choose it. A ZIP is fine as it is.</li></ol></div></details>
+ <details open><summary><h3>Messenger and Instagram</h3></summary><div class="inner"><ol><li>In Accounts Centre, open Your information and permissions, then the option to export or download your information.</li><li>Pick Messages only, all time, and choose <b>JSON</b> as the format, with low media quality.</li><li>Meta tells you when it is ready, which can take days. Add the ZIP here.</li><li>End-to-end encrypted Messenger chats may need a separate download, from secure storage in Messenger's own privacy settings.</li></ol></div></details>
+ <details open><summary><h3>Then get your score</h3></summary><div class="inner stack"><ol><li>Check the page shows how many messages were loaded.</li><li>Tick every name the person uses, then check which name is you.</li><li>Press <b>Get the score</b> and say yes when asked to let Claude read the messages.</li><li>Keep the page open. Thousands of messages can take several minutes.</li></ol><p>The person needs at least 15 messages for a score, and a few hundred gives a fairer one. Keep the original messages on your phone in case you need them later.</p></div></details>
+</div></div></section>
+
+<footer class="band sun"><div class="stack"><h2>If you feel afraid or controlled</h2><p>You do not need a score to ask for help. If their devices or accounts are shared with yours, use one they cannot check.</p><div class="lines">
+ <p><b>999 or 112</b>UK and Europe emergencies. 911 in the US, 000 in Australia.</p><p><b>0808 2000 247</b>UK National Domestic Abuse Helpline, free, 24 hours</p><p><b>1-800-799-7233</b>US National Domestic Violence Hotline</p><p><b>1800 737 732</b>1800RESPECT, Australia</p></div>
+ <p class="sub">The score shows how closely messages match narcissistic patterns. Only a mental health professional who has assessed someone can diagnose narcissistic personality disorder.</p></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+<script src="parse.js" defer></script><script src="analyse.js" defer></script><script src="example.js" defer></script><script src="share.js" defer></script><script src="app.js" defer></script>
+</body></html>

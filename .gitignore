@@ -9,3 +9,6 @@ __pycache__/
 . e n v 
  
  
+# Never commit database backups or shell profiles: they hold private data and keys
+*.sql
+*PowerShell_profile*
