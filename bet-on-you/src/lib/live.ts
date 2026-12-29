@@ -33,12 +33,17 @@ interface PeopleState extends Partial<PeopleAnswer> {
   /** Why their own entry couldn't be updated. */
   saveError: string | null;
   load: () => Promise<void>;
+  /** Counts up to send their entry again. */
+  tries: number;
+  again: () => void;
 }
 
 /** The list as last fetched. Not saved: other people's details don't stay on the phone. */
 export const usePeople = create<PeopleState>()((set) => ({
   error: null,
   saveError: null,
+  tries: 0,
+  again: () => set((s) => ({ tries: s.tries + 1, saveError: null })),
   load: async () => {
     const asker = useGame.getState().account?.token;
     try {

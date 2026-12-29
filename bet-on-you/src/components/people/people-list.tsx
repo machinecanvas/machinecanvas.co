@@ -104,6 +104,7 @@ const HowItWorks = () => (
         <div key={when}><dt className="font-bold">{when}</dt><dd>{what}</dd></div>
       ))}
     </dl>
+    <p className="mt-4"><b>No proof, no money.</b> They email us photos with a one-time code in, and a real person checks them before anything is paid.</p>
   </section>
 );
 
@@ -115,7 +116,7 @@ function Row({ person: p, mine, pledge, onOpen }: { person: Person; mine: boolea
         <span className="block text-chalk-dim">{mine ? `${p.name} (you)` : p.name}</span>
         <span className="block text-lg leading-tight font-bold wrap-break-word">{p.goal}</span>
         <span className="mt-1 block text-sm wrap-break-word">Stage {p.stage}: {p.target}</span>
-        <span className="block text-sm text-chalk-dim">{p.claim ? "Says it's done" : p.daysLeft < 0 ? (endingFor(p.daysLeft) === "gone" ? "Time's up" : "Running late") : p.daysLeft === 1 ? "1 day left" : p.daysLeft ? `${p.daysLeft} days left` : "Last day"}{pledge ? <b className="text-hot">, you&apos;re in for {pounds(pledge)}</b> : null}</span>
+        <span className="block text-sm text-chalk-dim">{p.claim ? (p.check === "yes" ? "Done and checked" : p.check ? "Proof being checked" : "Says it's done") : p.daysLeft < 0 ? (endingFor(p.daysLeft) === "gone" ? "Time's up" : "Running late") : p.daysLeft === 1 ? "1 day left" : p.daysLeft ? `${p.daysLeft} days left` : "Last day"}{pledge ? <b className="text-hot">, you&apos;re in for {pounds(pledge)}</b> : null}</span>
       </span>
       <span className="shrink-0 text-right">
         <span className="figures block rounded-lg bg-slip px-2 py-1 text-center text-3xl leading-none text-steel"><span className="sr-only">Odds </span>{p.price.label}</span>
@@ -172,7 +173,7 @@ function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number
             <p className="mt-2">You&apos;ve put in {pounds(pledge)}. We&apos;ll tell you how it turns out.</p>
           </div>
         )}
-        {over ? <p className="clear-both text-lg">{p.claim ? `${p.name} says this stage is done. You can back the next one when it opens.` : `${p.name}'s time is up on this stage. You can back the next one when it opens.`}</p> : <>
+        {over ? <p className="clear-both text-lg">{p.claim ? `${p.check === "yes" ? `${p.name} did it, and we've checked the proof.` : p.check ? `${p.name} says this stage is done. We're checking the proof before any money moves.` : `${p.name} says this stage is done.`} You can back the next one when it opens.` : `${p.name}'s time is up on this stage. You can back the next one when it opens.`}</p> : <>
         <h2 className="clear-both text-4xl">{pledge ? "Add a bit more" : `Back ${p.name}`}</h2>
         <p className="mt-2 mb-4">{late ? `${p.name} is running late on stage ${p.stage}, so half goes to them if they finish and half to a good cause.` : `${p.name} gets it if they finish stage ${p.stage}. If not, it goes to a good cause.`}</p>
         <Choice label="How much" value={amount} onChange={(n) => setTyped(String(n))} options={AMOUNTS.map((n) => ({ value: n, label: pounds(n) }))} className="*:data-checked:border-steel *:data-checked:bg-steel *:data-checked:text-chalk *:hover:bg-slip-shade" />
@@ -196,6 +197,7 @@ function Backing({ person: p, pledge, onBack }: { person: Person; pledge: number
           <ul className="grid list-disc gap-2 pl-5 text-base">
             <li>You pay {pounds(amount)} now, and it&apos;s kept safe until this stage ends.</li>
             {late ? <li>{p.name} is late, so they get half if they finish in the next {p.daysLeft + LATE_DAYS || 1} {p.daysLeft + LATE_DAYS > 1 ? "days" : "day"}. The rest goes to a good cause.</li> : <li>On time, {p.name} gets all of it. Up to a week late, half. The rest goes to a good cause.</li>}
+            <li>We check photos of the proof before {p.name} gets anything.</li>
             <li>It&apos;s a gift, so you don&apos;t get it back.</li>
           </ul>
           <p className="text-base text-muted-foreground">{live ? "Test version: this is practice money, so nothing is charged." : "A licensed payment company will take the card payment here. Nothing is charged in this preview."}</p>

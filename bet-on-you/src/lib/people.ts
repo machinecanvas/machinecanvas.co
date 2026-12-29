@@ -17,6 +17,21 @@ export interface DoneStage {
   won?: number;
 }
 
+/** How the admin's look at their photos is going. */
+export interface Check {
+  /** Goes in the photo, so an old one or somebody else's won't do. */
+  code: string;
+  state: "waiting" | "yes" | "no";
+  /** What the admin says is missing. */
+  note: string | null;
+  /** Where to email the photos. Samples have nowhere. */
+  to: string | null;
+}
+
+// No 0, O, 1, I or L, as it gets copied out by hand.
+const CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export const proofCode = () => Array.from(crypto.getRandomValues(new Uint32Array(5)), (n) => CODE_LETTERS[n % CODE_LETTERS.length]).join("");
+
 /** What someone says about their ultimate goal. The goal itself, its odds and its steps come from their plan. */
 export interface Profile {
   goalId: string;
@@ -34,7 +49,7 @@ export interface Profile {
   /** Whether they want to be on the list. Off until they choose it. */
   listed: boolean;
   /** What they showed when they said this stage was done. */
-  claim?: { proof: string; on: DateKey };
+  claim?: { proof: string; on: DateKey; /** Samples only. On the real list the server holds it. */ check?: Check };
   /** They've used this stage's one pause. */
   paused?: boolean;
 }
@@ -98,6 +113,8 @@ export interface Person extends Pick<Profile, Answer> {
   daysLeft: number;
   /** Their proof, once they say this stage is done. */
   claim?: string;
+  /** Whether it's been checked. Left out when there was no money, so no need. */
+  check?: Check["state"];
 }
 
 /* ---------- The real list, as the server sends it ---------- */
@@ -114,7 +131,7 @@ export interface ListedPerson extends Pick<Profile, Answer> {
   done: number;
   left: number;
   due: DateKey;
-  claim: { proof: string; on: DateKey } | null;
+  claim: { proof: string; on: DateKey; check: Check["state"] | null } | null;
   pence: number;
   backers: number;
   /** What the person looking has put behind this stage. */
@@ -123,11 +140,11 @@ export interface ListedPerson extends Pick<Profile, Answer> {
 export interface PeopleAnswer {
   people: ListedPerson[];
   /** Null for someone with no account. */
-  me: { listed: boolean; hidden: boolean; stage: number | null; backers: { name: string; pence: number }[] } | null;
+  me: { listed: boolean; hidden: boolean; stage: number | null; check: Check | null; backers: { name: string; pence: number }[] } | null;
 }
 
 export const fromList = ({ rung, due, claim, pence, ...p }: ListedPerson, today: DateKey): Person =>
-  ({ ...p, price: priceAt(rung), pot: pence / 100, daysLeft: daysTo(due, claim?.on ?? today), claim: claim?.proof });
+  ({ ...p, price: priceAt(rung), pot: pence / 100, daysLeft: daysTo(due, claim?.on ?? today), claim: claim?.proof, check: claim?.check ?? undefined });
 
 export const REPORT_REASONS = [
   { value: "rude", label: "Rude or hateful" },

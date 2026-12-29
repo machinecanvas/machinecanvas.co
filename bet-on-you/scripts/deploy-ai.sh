@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Puts the server on Vercel. Safe to run again: it updates what's there.
 # Needs VERCEL_TOKEN and ANTHROPIC_API_KEY in the environment, and the Vercel CLI as $VERCEL.
-# DATABASE_URL and RESEND_API_KEY switch on accounts and the People list. REPORTS_TO is where reports are emailed.
+# DATABASE_URL and RESEND_API_KEY switch on accounts and the People list. REPORTS_TO is where reports are emailed. PROOF_TO is where people email their proof, and they see it.
 set -euo pipefail
 : "${VERCEL_TOKEN:?Add the VERCEL_TOKEN secret}" "${ANTHROPIC_API_KEY:?Add the ANTHROPIC_API_KEY secret}"
 
@@ -38,6 +38,7 @@ if [ -n "${DATABASE_URL:-}" ] && [ -n "${RESEND_API_KEY:-}" ]; then
   secret DATABASE_URL "$DATABASE_URL"
   secret RESEND_API_KEY "$RESEND_API_KEY"
   [ -z "${REPORTS_TO:-}" ] || secret REPORTS_TO "$REPORTS_TO"
+  [ -z "${PROOF_TO:-}" ] || secret PROOF_TO "$PROOF_TO"
   printf 'Bet On You <hello@machinecanvas.co>' | vc env add MAIL_FROM --environment production --no-sensitive --force --yes --project "$PROJECT"
 else
   echo "Left off: DATABASE_URL and RESEND_API_KEY aren't both there yet."

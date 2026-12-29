@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { addPounds, daysTo, endingFor, inOrder, LATE_DAYS, nextStage, PAUSE_DAYS, pounds, profileReady, readPounds, SAMPLE_PEOPLE, split, STAGE_DAYS, stageDue, withPledge } from "./people";
+import { addPounds, daysTo, endingFor, inOrder, LATE_DAYS, nextStage, PAUSE_DAYS, pounds, proofCode, profileReady, readPounds, SAMPLE_PEOPLE, split, STAGE_DAYS, stageDue, withPledge } from "./people";
 
 const ids = (order: Parameters<typeof inOrder>[1]) => inOrder(SAMPLE_PEOPLE, order).map((p) => p.name);
 
@@ -56,4 +56,10 @@ test("pennies add up, and an odd one goes to the person", () => {
   expect(split(0.01, "half")).toEqual({ theirs: 0.01, cause: 0 });
   expect(split(20.05, "half")).toEqual({ theirs: 10.03, cause: 10.02 });
   expect(pounds(1_000_000)).toBe("£1,000,000");
+});
+
+test("codes are easy to copy out by hand", () => {
+  const codes = Array.from({ length: 200 }, proofCode);
+  expect(codes.every((c) => /^[A-HJKMNP-Z2-9]{5}$/.test(c))).toBe(true);
+  expect(new Set(codes).size).toBeGreaterThan(190);
 });

@@ -50,7 +50,13 @@ create table if not exists stages (
   due_on date not null,
   paused boolean not null default false,
   claim_proof text,
-  claim_on date
+  claim_on date,
+  -- Only set when there's money to check for. The code goes in their photo, and the key is the scrambled half of the admin's link.
+  claim_code text,
+  claim_key text unique,
+  -- Null while it waits, then the admin's yes or no.
+  claim_ok boolean,
+  claim_note text
 );
 create index if not exists stages_user on stages (user_id, id desc);
 

@@ -11,6 +11,7 @@ describe.skipIf(!url)("accounts and the list", () => {
   let sql: postgres.Sql, inbox: Server;
   let sent: { to: string; subject: string; text: string }[] = [];
   let mailWorks = true;
+  let proof: { GET: (r: Request) => Promise<Response>; POST: (r: Request) => Promise<Response> };
   let account: (r: Request) => Promise<Response>, people: (r: Request) => Promise<Response>;
 
   beforeAll(async () => {
@@ -20,7 +21,7 @@ describe.skipIf(!url)("accounts and the list", () => {
     });
     await new Promise<void>((r) => inbox.listen(0, "127.0.0.1", r));
     const { port } = inbox.address() as { port: number };
-    Object.assign(process.env, { DATABASE_URL: url, RESEND_API_KEY: "test", MAIL_FROM: "a@b.test", REPORTS_TO: "owner@b.test", MAIL_API: `http://127.0.0.1:${port}` });
+    Object.assign(process.env, { DATABASE_URL: url, RESEND_API_KEY: "test", MAIL_FROM: "a@b.test", REPORTS_TO: "owner@b.test", PROOF_TO: "proof@b.test", SERVER_URL: "https://x.test", MAIL_API: `http://127.0.0.1:${port}` });
     sql = postgres(url!, { onnotice: () => {} });
     const schema = readFileSync("db/schema.sql", "utf8");
     await sql.unsafe("drop schema public cascade; create schema public");
@@ -28,6 +29,7 @@ describe.skipIf(!url)("accounts and the list", () => {
     await sql.unsafe(schema); // Safe to run again.
     account = (await import("@/app/api/account/[action]/route")).POST;
     people = (await import("@/app/api/people/[action]/route")).POST;
+    proof = await import("@/app/api/proof/route");
   });
   beforeEach(async () => { await sql`truncate users, codes, limits cascade`; sent = []; mailWorks = true; });
   afterAll(async () => { await sql?.end(); inbox?.close(); });
@@ -48,6 +50,10 @@ describe.skipIf(!url)("accounts and the list", () => {
   const goal = { goal: "Run a marathon", scares: "Being last", why: "For my boys", proof: "My finish time", help: "A holiday", hat: "cap", rung: 5, done: 10, left: 90, stage: { n: 1, target: "Run 5k", startsOn: inDays(-10) }, paused: false, claim: null };
   const list = (token?: string) => call<PeopleAnswer>("people/list", {}, token);
   const idOf = async (name: string) => (await sql`select id from users where name = ${name}`)[0].id as string;
+
+  const keyIn = () => sent.filter((m) => m.to === "proof@b.test").at(-1)!.text.match(/key=(\S+)/)![1];
+  const look = async (key: string) => { const r = await proof.GET(new Request(`https://x.test/api/proof?key=${key}`)); return { status: r.status, html: await r.text() }; };
+  const decide = async (key: string, ok: string, note = "") => (await proof.POST(new Request("https://x.test/api/proof", { method: "POST", body: new URLSearchParams({ key, ok, note }) }))).text();
 
   test("signs up with a code that works once", async () => {
     expect((await call("account/code", { email: " Jo@Example.com ", name: "Jo Smith", adult: true })).status).toBe(200);
@@ -150,12 +156,109 @@ describe.skipIf(!url)("accounts and the list", () => {
     await call("people/pledge", { id, pence: 500 }, jo);
     await call("people/save", { ...goal, paused: true, claim: { proof: "See https://results.example.com/me", on: inDays(0) } }, dean);
     expect((await call("people/pledge", { id, pence: 500 }, jo)).status).toBe(409);
+    await decide(keyIn(), "yes");
     expect((await call("people/save", { ...goal, stage: { n: 2, target: "Run 10k", startsOn: inDays(0) } }, dean)).status).toBe(200);
     expect((await list(jo)).people[0]).toMatchObject({ stage: 2, target: "Run 10k", past: [{ n: 1, target: "Run 5k" }], pence: 0, mine: 0, due: inDays(60), claim: null });
     expect((await list(dean)).me).toMatchObject({ stage: 2, backers: [] });
     expect((await call("people/pledge", { id, pence: 300 }, jo)).status).toBe(200);
     expect((await list()).people[0].pence).toBe(300);
     expect((await sql`select sum(pence)::int as n from practice_pledges`)[0].n).toBe(800);
+  });
+
+  describe("proof, when there's money behind it", () => {
+    let dean: string, jo: string;
+    const claim = { proof: "Did it <b>today</b>", on: inDays(0) };
+    const save = (change: object = {}) => call("people/save", { ...goal, ...change }, dean);
+    const check = async () => (await list(dean)).me!.check;
+    beforeEach(async () => {
+      [dean, jo] = [await join("Dean"), await join("Jo")];
+      await save();
+      await call("people/pledge", { id: await idOf("Dean"), pence: 500 }, jo);
+      sent = [];
+    });
+
+    test("the admin gets the details and a link, and nothing is decided by opening it", async () => {
+      await save({ claim });
+      const c = (await check())!;
+      expect(c).toMatchObject({ state: "waiting", to: "proof@b.test" });
+      expect(sent).toHaveLength(1);
+      expect(sent[0].subject).toContain(c.code);
+      for (const fact of ["Run 5k", "My finish time", "£5 to them"]) expect(sent[0].text).toContain(fact);
+      const seen = await look(keyIn());
+      expect(seen.html).toContain("Yes, they did it");
+      expect(seen.html).not.toContain("<b>today");
+      expect((await check())!.state).toBe("waiting");
+      // Others can see it's being checked, but never the code.
+      const others = await list(jo);
+      expect(others.people[0].claim?.check).toBe("waiting");
+      expect(JSON.stringify(others)).not.toContain(c.code);
+      // Ticking off a step sends no more email.
+      await save({ claim, done: 11 });
+      expect([sent.length, (await check())!.code]).toEqual([1, c.code]);
+    });
+
+    test("a no says what's missing, and can become a yes, which is final", async () => {
+      await save({ claim });
+      const key = keyIn();
+      await decide(key, "no", "Can't see the code");
+      expect(await check()).toMatchObject({ state: "no", note: "Can't see the code" });
+      expect(sent.at(-1)).toMatchObject({ to: "dean@example.com" });
+      expect((await save({ stage: { n: 2, target: "Run 10k", startsOn: inDays(0) } })).status).toBe(409);
+      expect(await decide(key, "yes")).toContain("You said yes");
+      await decide(key, "no");
+      await save({ claim: null });
+      expect(await check()).toMatchObject({ state: "yes" });
+      expect(sent.filter((m) => m.to === "dean@example.com")).toHaveLength(2);
+    });
+
+    test("nothing can be swapped once backed or while it's checked", async () => {
+      expect((await save({ proof: "My word" })).status).toBe(409);
+      await save({ claim });
+      for (const change of [{ proof: "My word" }, { goal: "Eat a cake" }, { stage: { ...goal.stage, target: "Walk 1k" } }, { stage: { n: 2, target: "Run 10k", startsOn: inDays(0) }, claim: null }]) expect((await save({ claim, ...change })).status).toBe(409);
+    });
+
+    test("finishing late can't be backdated or paused away", async () => {
+      await sql`update stages set starts_on = ${inDays(-63)}, due_on = ${inDays(-3)}`;
+      const stage = { ...goal.stage, startsOn: inDays(-63) };
+      await save({ stage, claim: { ...claim, on: inDays(-10) } });
+      expect((await sql`select claim_on::text from stages`)[0].claim_on).toBe(inDays(-1));
+      expect(sent[0].text).toContain("£2.50 to them, £2.50 to a good cause");
+      await save({ stage, claim, paused: true });
+      expect((await list(jo)).people[0].due).toBe(inDays(-3));
+    });
+
+    test("taking it back kills the old link, and a refused stage doesn't count as done", async () => {
+      await save({ claim });
+      const old = keyIn();
+      await save();
+      expect([(await look(old)).status, await check()]).toEqual([404, null]);
+      await decide(old, "yes");
+      await save({ claim });
+      expect((await check())!.state).toBe("waiting");
+      await decide(keyIn(), "no");
+      await sql`update stages set due_on = ${inDays(-20)}`;
+      expect((await save({ stage: { n: 2, target: "Run 5k again", startsOn: inDays(0) } })).status).toBe(200);
+      expect((await list(jo)).people[0].past).toEqual([]);
+    });
+
+    test("isn't saved if the admin can't be told, and can't flood them", async () => {
+      mailWorks = false;
+      expect((await save({ claim })).status).toBe(503);
+      expect(await check()).toBeNull();
+      mailWorks = true;
+      const tries = [];
+      for (let i = 0; i < 6; i++) { tries.push((await save({ claim })).status); await save(); }
+      expect(tries).toContain(429);
+      expect(sent.length).toBeLessThanOrEqual(5);
+    });
+  });
+
+  test("with no money behind it, nobody has to check", async () => {
+    const dean = await join("Dean");
+    await call("people/save", { ...goal, claim: { proof: "Did it", on: inDays(0) } }, dean);
+    expect(sent.filter((m) => m.to === "proof@b.test")).toHaveLength(0);
+    expect((await list(dean)).me?.check).toBeNull();
+    expect((await look("x".repeat(43))).status).toBe(404);
   });
 
   test("a new goal starts at stage one, without the last goal's stages", async () => {

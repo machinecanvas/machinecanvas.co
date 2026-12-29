@@ -37,7 +37,7 @@ export function SettingsPanel() {
         {LIVE && account?.token && (
           <div className="mt-3 flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => { void ask("account/signout").catch(() => {}); forgetAccount(); }}>Sign out</Button>
-            <Button variant="ghost" onClick={() => setConfirm({ title: "Delete your account?", body: "This takes you off the list and deletes your profile, email and backing from our server. It can't be undone. Your goals and diary stay on this phone.", action: "Delete my account", run: () => void ask("account/delete").then(() => { forgetAccount(); if (profile) saveProfile({ ...profile, listed: false }); setNote("Your account's been deleted."); void usePeople.getState().load(); }, (e) => setNote(sayWhy(e))) })}>Delete my account</Button>
+            <Button variant="ghost" onClick={() => setConfirm({ title: "Delete your account?", body: "This takes you off the list and deletes your profile, email and backing from our server. It can't be undone. Your goals and diary stay on this phone. If you've emailed us photos, reply to that email and we'll delete those too.", action: "Delete my account", run: () => void ask("account/delete").then(() => { forgetAccount(); if (profile) saveProfile({ ...profile, listed: false }); setNote("Your account's been deleted."); void usePeople.getState().load(); }, (e) => setNote(sayWhy(e))) })}>Delete my account</Button>
           </div>
         )}
         {note && <p className="mt-3" role="status">{note}</p>}

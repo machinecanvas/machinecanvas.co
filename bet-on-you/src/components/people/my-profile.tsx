@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Choice } from "@/components/choice";
-import { Confetti } from "@/components/drip/confetti";
 import { Drip } from "@/components/drip/drip";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -12,15 +11,15 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { LIVE, useLive, usePeople, useSignedUp } from "@/lib/live";
 import { buzz } from "@/lib/native";
-import { play } from "@/lib/sound";
-import { clock, endingFor, nextStage, PAUSE_DAYS, pounds, PROFILE_QUESTIONS, profileReady, split, STAGE_DAYS, type Profile } from "@/lib/people";
+import { daysTo, endingFor, nextStage, PAUSE_DAYS, pounds, PROFILE_QUESTIONS, profileReady, split, STAGE_DAYS, stageDue, type Profile } from "@/lib/people";
 import { useGame } from "@/lib/store";
 import { useGameView } from "@/lib/use-game-view";
 import { PreviewNote } from "./people-list";
+import { Claim } from "./claim";
 import { PersonCard } from "./person-card";
 import { SignUp } from "./sign-up";
 import { useMe } from "./use-me";
-import { useBackers } from "./use-people-sync";
+import { useBackers, useCheck } from "./use-people-sync";
 
 export function MyProfile() {
   const { profile, saveProfile } = useGame();
@@ -32,8 +31,14 @@ export function MyProfile() {
   const { me: onServer, saveError } = usePeople();
   const done = useGame((s) => s.goals.some((g) => g.id === profile?.goalId && g.doneOn));
   const chasing = useGame((s) => s.goals.some((g) => !g.archived));
+  const check = useCheck();
+  const today = useGame((s) => s.today);
   const listed = !!profile?.listed && (!LIVE || signedUp);
   if (!me || !profile || editing) return <Questions next={editing === "next"} onDone={() => { setEditing(null); window.scrollTo({ top: 0 }); }} />;
+
+  // A stage with money behind it isn't over until the proof is checked, or it's too late to send any.
+  const timeGone = !!profile.stage && endingFor(daysTo(stageDue(profile.stage.startsOn, profile.paused), today)) === "gone";
+  const settled = !profile.claim ? timeGone : !split(me.pot, endingFor(me.daysLeft)).theirs || check?.state === "yes" || (check?.state === "no" && timeGone);
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -49,14 +54,14 @@ export function MyProfile() {
         <DialogContent className="p-6"><SignUp why="Go on the list" onDone={() => saveProfile({ ...profile, listed: true })} onClose={() => setJoining(false)} /></DialogContent>
       </Dialog>
       {listed && <Backers />}
-      <Claim name={me.name} pot={me.pot} daysLeft={me.daysLeft} profile={profile} />
-      {done && (profile.claim || endingFor(me.daysLeft) === "gone" || !me.pot) ? (
+      <Claim me={me} profile={profile} check={check} />
+      {done && (settled || (!profile.claim && !me.pot)) ? (
         <section className="mt-5 rounded-xl bg-pop lip-[var(--pop-lip)] p-5 text-chalk">
           <h2 className="text-3xl">What scares you next?</h2>
           <p className="mt-2">You reached this one. Put a new goal on your profile and a new pot opens.</p>
           {chasing ? <Button variant="outline" className="mt-4" onClick={() => { setEditing("answers"); window.scrollTo({ top: 0 }); }}>Choose my next goal</Button> : <Link href="/setup" className={buttonVariants({ variant: "outline", className: "mt-4" })}>Set my next goal</Link>}
         </section>
-      ) : (profile.claim || endingFor(me.daysLeft) === "gone") && (
+      ) : settled && (
         <section className="mt-5 rounded-xl bg-pop lip-[var(--pop-lip)] p-5 text-chalk">
           <h2 className="text-3xl">Ready for stage {me.stage + 1}?</h2>
           <p className="mt-2">Say what you&apos;ll do next and a new pot opens for {STAGE_DAYS} days.</p>
@@ -85,46 +90,6 @@ function Backers() {
   );
 }
 
-/** The finish: say it's done, show the proof, and the money is theirs. */
-function Claim({ name, pot, daysLeft, profile }: { name: string; pot: number; daysLeft: number; profile: Profile }) {
-  const saveProfile = useGame((s) => s.saveProfile);
-  const today = useGame((s) => s.today);
-  const live = useLive();
-  const { theirs, cause } = split(pot, endingFor(daysLeft));
-  const [open, setOpen] = useState(false);
-  const [cheer, setCheer] = useState(false);
-  const [proof, setProof] = useState("");
-  const ready = proof.trim().length >= 3;
-  if (profile.claim) return (
-    <section className="panel-slip relative mt-5 p-5 text-slip-ink" role="status">
-      {cheer && <Confetti />}
-      <Drip mood="cheer" hat="crown" className="float-right w-24" />
-      <h2 className="text-5xl text-steel">{name}, you did it!</h2>
-      <p className="mt-3 text-lg">{theirs ? `Once your proof is checked, ${pounds(theirs)} ${live ? "of practice money is yours" : "goes to your bank"}.${cause ? ` The other ${pounds(cause)} goes to a good cause.` : ""}` : "You backed yourself, and you were right."}</p>
-      <p className="mt-3 wrap-break-word"><b>Your proof:</b> {profile.claim.proof}</p>
-      <Button variant="ghost" className="mt-2 -ml-3 underline underline-offset-4 hover:bg-slip-shade hover:text-slip-ink" onClick={() => { setCheer(false); saveProfile({ ...profile, claim: undefined }); }}>I&apos;m not there yet</Button>
-    </section>
-  );
-  return (
-    <section className="panel-slip mt-5 p-5 text-slip-ink">
-      <h2 className="text-4xl">Made it?</h2>
-      {open ? (
-        <form onSubmit={(e) => { e.preventDefault(); if (!ready) return; saveProfile({ ...profile, claim: { proof: proof.trim(), on: today } }); setOpen(false); setCheer(true); play("fanfare"); }}>
-          <Label htmlFor="claim" className="mt-3 mb-1 block text-base font-bold">Show everyone your proof</Label>
-          <p id="claim-help" className="mb-2 text-slip-dim">You said: {profile.proof}</p>
-          <Textarea id="claim" aria-describedby="claim-help" value={proof} maxLength={300} onChange={(e) => setProof(e.target.value)} placeholder="What happened, or a link to it" className="bg-felt text-chalk" />
-          <Button type="submit" variant="paper" size="lg" className="mt-4 w-full" disabled={!ready}>Send my proof</Button>
-        </form>
-      ) : (
-        <>
-          <p className="mt-2 mb-4">{theirs ? `Show your proof and ${pounds(theirs)} is yours. ${clock(daysLeft, pot)}.` : cause ? `Your ${pounds(cause)} went to a good cause, but the goal is still yours.` : "Show your proof and shout about it."}</p>
-          <Button variant="paper" size="lg" className="w-full" onClick={() => setOpen(true)}>I&apos;ve done it</Button>
-        </>
-      )}
-    </section>
-  );
-}
-
 /** For illness or injury, so nobody pushes on through something dangerous for the money. */
 function Pause({ onPause }: { onPause: () => void }) {
   const [sure, setSure] = useState(false);
@@ -145,6 +110,7 @@ function Questions({ next, onDone }: { next: boolean; onDone: () => void }) {
   const { profile, saveProfile, today } = useGame();
   const me = useMe();
   const { active } = useGameView();
+  const check = useCheck();
   const [draft, setDraft] = useState<Profile>(() => {
     const p = profile ?? { goalId: "", scares: "", why: "", proof: "", help: "", listed: false };
     return active.some((g) => g.id === p.goalId) ? p : { ...p, goalId: active[0]?.id ?? "" };
@@ -160,7 +126,11 @@ function Questions({ next, onDone }: { next: boolean; onDone: () => void }) {
   const save = () => {
     if (!next && old) return saveProfile({ ...draft, stage: { ...old, target: target.trim() } });
     const startsOn = goal && goal.startsOn > today ? goal.startsOn : today;
-    saveProfile(nextStage(old ? draft : { ...draft, stage: undefined, past: undefined }, target.trim(), startsOn, me ? split(me.pot, endingFor(me.daysLeft)).theirs : 0));
+    const won = me ? split(me.pot, endingFor(me.daysLeft)).theirs : 0;
+    // Money that was never confirmed isn't won, and neither is the stage.
+    const refused = won > 0 && check?.state !== "yes";
+    const from = refused ? { ...draft, claim: undefined } : draft;
+    saveProfile(nextStage(old ? from : { ...from, stage: undefined, past: undefined }, target.trim(), startsOn, refused ? 0 : won));
   };
   return (
     <form className="mx-auto max-w-2xl" onSubmit={(e) => { e.preventDefault(); if (!ready) return; save(); buzz("win"); onDone(); }}>
@@ -183,7 +153,8 @@ function Questions({ next, onDone }: { next: boolean; onDone: () => void }) {
       {PROFILE_QUESTIONS.filter(({ key }) => !next || key === "proof").map(({ key, ask, hint }) => (
         <div key={key} className="mt-6">
           <Label htmlFor={key} className="mb-2 block text-base font-bold">{ask}</Label>
-          <Textarea id={key} value={draft[key]} maxLength={140} placeholder={hint} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} className="bg-felt" />
+          <Textarea id={key} value={draft[key]} maxLength={140} placeholder={hint} disabled={locked && key === "proof"} aria-describedby={key === "proof" ? "proof-help" : undefined} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} className="bg-felt" />
+          {key === "proof" && <p id="proof-help" className="mt-2 text-sm text-chalk-dim">{locked ? "People backed you on this, so it can't change until the stage is over." : "If people back you, you'll email us photos of this before you get the money. Pick something that shows up in one."}</p>}
         </div>
       ))}
       <p className="mt-5 text-chalk-dim">{draft.listed ? "You're on the list, so everyone will see this." : "Nobody else sees this until you go on the list."}</p>

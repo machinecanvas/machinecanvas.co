@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { ask, sayWhy, useLive, usePeople } from "@/lib/live";
-import { SAMPLE_BACKERS } from "@/lib/people";
+import { SAMPLE_BACKERS, type Check } from "@/lib/people";
 import { useGame } from "@/lib/store";
 import { useProfileGoal } from "@/lib/use-game-view";
 
@@ -23,9 +23,10 @@ export function usePeopleSync() {
   const entry = live && token && profile?.listed && profile.stage && mine
     ? JSON.stringify({
         goal: mine.goal.title.slice(0, 120), stage: profile.stage, scares: profile.scares, why: profile.why, proof: profile.proof, help: profile.help, hat,
-        rung: mine.price.rung, done: mine.done, left: mine.left, paused: !!profile.paused, claim: profile.claim ?? null,
+        rung: mine.price.rung, done: mine.done, left: mine.left, paused: !!profile.paused, claim: profile.claim ? { proof: profile.claim.proof, on: profile.claim.on } : null,
       })
     : null;
+  const tries = usePeople((s) => s.tries);
   useEffect(() => {
     if (!entry) return;
     // Ticking off a few steps in a row is one update.
@@ -33,12 +34,21 @@ export function usePeopleSync() {
       ask("people/save", JSON.parse(entry)).then(() => usePeople.setState({ saveError: null }), (e) => usePeople.setState({ saveError: sayWhy(e) })).then(() => usePeople.getState().load());
     }, 800);
     return () => clearTimeout(wait);
-  }, [entry]);
+  }, [entry, tries]);
 
   const leaving = live && !!token && onList && !!today && !profile?.listed;
   useEffect(() => {
     if (leaving) ask("people/leave").then(() => usePeople.getState().load(), (e) => usePeople.setState({ saveError: sayWhy(e) }));
   }, [leaving]);
+}
+
+/** The check on this stage's proof. Null until there's one going. */
+export function useCheck(): Check | null {
+  const live = useLive();
+  const me = usePeople((s) => s.me);
+  const profile = useGame((s) => s.profile);
+  if (!profile?.claim) return null;
+  return live ? (me?.stage === profile.stage?.n ? (me?.check ?? null) : null) : (profile.claim.check ?? null);
 }
 
 /** Who's behind this stage, in pounds. A new stage starts with nobody. */
