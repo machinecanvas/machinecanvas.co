@@ -105,7 +105,7 @@ ANTHROPIC_API_KEY=...
 
 ## Accounts
 
-The server holds accounts and the real People list. Built and tested, not switched on yet: a build without `NEXT_PUBLIC_ACCOUNTS=1` keeps using samples and never asks for a code.
+The server holds accounts and the real People list. It's on in TestFlight builds. A build without `NEXT_PUBLIC_ACCOUNTS=1`, such as the preview, keeps using samples and never asks for a code.
 
 - **Signing up:** first name, email and an over-18 tick, then a 6-number code by email. It works once, for 10 minutes and 5 tries. The server keeps only scrambled codes and sign-in tokens.
 - **What the server holds:** name, email, and, once someone goes on the list, their goal, their stages, four answers, odds and step count. Diaries, evidence and rewards stay on the phone.
@@ -115,7 +115,7 @@ The server holds accounts and the real People list. Built and tested, not switch
 - **Keeping it safe:** rude words, links and phone numbers are refused. People can report and block. Three reports from different people take someone off the list until `hidden_at` is cleared in the database.
 - **Database:** Postgres on Neon, set up by `db/schema.sql`.
 - **Email:** Resend, from its test address `onboarding@resend.dev` for now. That only reaches the email the Resend account was opened with, so nobody else can sign up yet. Letting others in needs a domain that's been bought and verified in Resend, then `MAIL_FROM` changed in `scripts/deploy-ai.sh`. `machinecanvas.co` wasn't registered to anyone when checked on 30 December 2026.
-- **Switching on:** add `DATABASE_URL`, `RESEND_API_KEY`, `REPORTS_TO` and `PROOF_TO` to the `ai-server` environment, run the `ai-server` label, then set `NEXT_PUBLIC_ACCOUNTS: "1"` in `bet-on-you-testflight.yml`.
+- **Switching on:** add `DATABASE_URL`, `RESEND_API_KEY`, `REPORTS_TO` and `PROOF_TO` to the `ai-server` environment, run the `ai-server` label. `bet-on-you-testflight.yml` sets `NEXT_PUBLIC_ACCOUNTS: "1"`.
 - **Testing:** `TEST_DATABASE_URL=postgres://… npm test` runs the server tests against a throwaway database, which is wiped each time. Without it they're skipped.
 
 ## Still simulated
