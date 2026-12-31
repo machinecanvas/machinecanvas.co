@@ -1,4 +1,5 @@
 import { randomBytes, randomInt } from "node:crypto";
+import type { TransactionSql } from "postgres";
 import { z } from "zod";
 import { emailLooksRight, firstName } from "../account";
 import { db, Refusal, scramble, within } from "./db";
@@ -13,6 +14,7 @@ const EMAILS_A_DAY = 90;
 
 const Email = z.string().trim().toLowerCase().max(254).refine(emailLooksRight);
 const Ask = z.object({ email: Email, name: z.string().trim().min(1).max(24).transform(firstName), adult: z.literal(true) });
+const Rename = z.object({ name: z.string().trim().min(1).max(24).transform(firstName) });
 const Check = z.object({ email: Email, code: z.string().trim().regex(/^\d{6}$/) });
 
 /** Says the same thing whether or not the email has an account, so it can't be used to find out. */
@@ -42,6 +44,18 @@ export async function sendCode(body: unknown, ip: string) {
 }
 
 export async function checkCode(body: unknown, ip: string) {
+  const { email, name, result: token } = await withCode(body, ip, async (tx, email, name) => {
+    const token = randomBytes(32).toString("base64url");
+    const [u] = await tx<{ id: string; name: string }[]>`
+      insert into users (email, name) values (${email}, ${name}) on conflict (email) do update set email = excluded.email returning id, name`;
+    await tx`insert into sessions (token_hash, user_id, expires_at) values (${scramble(token)}, ${u.id}, now() + ${SESSION_DAYS} * interval '1 day')`;
+    return { name: u.name, result: token };
+  });
+  return { token, name, email };
+}
+
+/** Uses up a code, and does what it was for in the same step. */
+async function withCode<T extends object>(body: unknown, ip: string, then: (tx: TransactionSql, email: string, name: string) => Promise<T>): Promise<T & { email: string }> {
   const check = Check.safeParse(body);
   if (!check.success) throw new Refusal("The code is the 6 numbers in the email.");
   const { email, code } = check.data;
@@ -51,18 +65,13 @@ export async function checkCode(body: unknown, ip: string) {
   // The try is counted before the code is looked at, so guessing in parallel gains nothing.
   const [waiting] = await sql`update codes set tries = tries + 1 where email = ${email} and expires_at > now() and tries < ${TRIES} returning tries`;
   if (!waiting) throw new Refusal("That code has run out. Ask for a new one.", 410);
-  const token = randomBytes(32).toString("base64url");
-  const user = await sql.begin(async (tx) => {
+  const done = await sql.begin(async (tx) => {
     // Deleting it is what uses it up, so a code only ever works once.
     const [used] = await tx<{ name: string }[]>`delete from codes where email = ${email} and hash = ${scramble(email, code)} returning name`;
-    if (!used) return null;
-    const [u] = await tx<{ id: string; name: string }[]>`
-      insert into users (email, name) values (${email}, ${used.name}) on conflict (email) do update set email = excluded.email returning id, name`;
-    await tx`insert into sessions (token_hash, user_id, expires_at) values (${scramble(token)}, ${u.id}, now() + ${SESSION_DAYS} * interval '1 day')`;
-    return u;
+    return used ? then(tx, email, used.name) : null;
   });
-  if (!user) throw new Refusal(waiting.tries >= TRIES ? "That code has run out. Ask for a new one." : "That's not the code. Check the email and try again.", 401);
-  return { token, name: user.name, email };
+  if (!done) throw new Refusal(waiting.tries >= TRIES ? "That code has run out. Ask for a new one." : "That's not the code. Check the email and try again.", 401);
+  return { ...(done as T), email };
 }
 
 const tokenIn = (request: Request) => request.headers.get("authorization")?.match(/^Bearer (\S{20,100})$/)?.[1];
@@ -86,6 +95,31 @@ export async function signOut(request: Request) {
   const token = tokenIn(request);
   if (token) await db()`delete from sessions where token_hash = ${scramble(token)}`;
   return {};
+}
+
+export async function renameAccount(request: Request, body: unknown) {
+  const id = await mustBe(request);
+  const change = Rename.safeParse(body);
+  if (!change.success) throw new Refusal("We need your first name.");
+  const { name } = change.data;
+  checkWords([name]);
+  await db()`update users set name = ${name} where id = ${id}`;
+  return { name };
+}
+
+/** The code went to the new email, so typing it in proves it's theirs. */
+export async function moveAccount(request: Request, body: unknown, ip: string) {
+  const id = await mustBe(request);
+  const { email, was } = await withCode(body, ip, async (tx, email) => {
+    const [taken] = await tx`select 1 from users where email = ${email} and id <> ${id}`;
+    if (taken) throw new Refusal("That email already has an account. Sign out, then sign in with it.", 409);
+    const [{ email: was }] = await tx<{ email: string }[]>`select email from users where id = ${id} for update`;
+    await tx`update users set email = ${email} where id = ${id}`;
+    return { was };
+  });
+  // So nobody can quietly walk off with someone's account.
+  if (was !== email) await sendMail(was, "Your Bet On You email was changed", "Your account now uses a different email. If that wasn't you, reply to this email.\n\nBet On You").catch((e) => console.error("Change email not sent:", e instanceof Error ? e.message : e));
+  return { email };
 }
 
 export async function deleteAccount(request: Request) {

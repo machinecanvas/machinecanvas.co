@@ -70,6 +70,7 @@ export function MyProfile() {
       )}
       {!profile.claim && !profile.paused && endingFor(me.daysLeft) !== "gone" && <Pause onPause={() => saveProfile({ ...profile, paused: true })} />}
       {profile.paused && <p className="mt-5 text-chalk-dim">You&apos;ve used this stage&apos;s {PAUSE_DAYS}-day pause.</p>}
+      <Link href="/settings" className={buttonVariants({ variant: "outline", className: "mt-5 mr-2" })}>{signedUp ? "Change my name or email" : "Sign up or sign in"}</Link>
       {/* Editing a reached goal means swapping it, which would lose a pot that's still to be claimed. */}
       {!done && <Button variant="outline" className="mt-5" onClick={() => setEditing("answers")}>Change my answers</Button>}
       <PreviewNote />

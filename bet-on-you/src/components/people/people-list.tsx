@@ -47,6 +47,7 @@ export function PeopleList() {
   useEffect(() => { if (live) void load(); }, [live, load]);
   const pledges = live ? Object.fromEntries((listedPeople ?? []).filter((p) => p.mine).map((p) => [p.id, p.mine / 100])) : samplePledges;
   const listed = useGame((s) => s.profile?.listed);
+  const signedUp = useSignedUp();
   const me = useMe();
   const [order, setOrder] = useState<Order>("near");
   const [openId, setOpen] = useState<string | null>(null);
@@ -62,6 +63,7 @@ export function PeopleList() {
     <>
       {chasing && <PeopleTabs />}
       <PageHeader title="Goals that scare people">Back someone and give them a reason to finish. Win or lose, your money does good.</PageHeader>
+      {!signedUp && <Link href="/settings" className={buttonVariants({ variant: "outline", className: "mb-4" })}>Sign up or sign in</Link>}
       <Choice label="Order" value={order} onChange={setOrder} options={ORDERS} />
       {promised > 0 && <p className="mt-4 font-bold">You&apos;ve put {pounds(promised)} behind people.</p>}
       {live && error && <p className="mt-4" role="alert">{error} <Button variant="secondary" className="ml-1" onClick={() => void load()}>Try again</Button></p>}

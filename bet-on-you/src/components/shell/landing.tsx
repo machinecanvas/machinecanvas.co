@@ -6,6 +6,7 @@ import { buttonVariants, Button } from "@/components/ui/button";
 import { Drip } from "@/components/drip/drip";
 import { PenTick } from "@/components/slip/pen-tick";
 import { Stamp } from "@/components/slip/stamp";
+import { useSignedUp } from "@/lib/live";
 import { useGame } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { Wordmark } from "./app-shell";
@@ -18,6 +19,7 @@ const PAPER = { "--slip": "var(--felt)", "--slip-ink": "var(--chalk)", "--slip-d
 export function Landing() {
   const router = useRouter();
   const loadDemo = useGame((s) => s.loadDemo);
+  const signedUp = useSignedUp();
   const returning = useGame((s) => s.goals.length > 0);
 
   return (
@@ -42,6 +44,7 @@ export function Landing() {
             )}
           </div>
           <Link href="/people" className="mt-5 inline-flex min-h-11 items-center text-lg font-bold underline underline-offset-4">Just looking? See who&apos;s going for it</Link>
+          {!signedUp && <Link href="/settings" className="flex min-h-11 w-fit items-center text-lg font-bold underline underline-offset-4">Sign up or sign in</Link>}
           <p className="mt-2 text-slip-dim">This app is free for 14 days, then it&apos;s £1.99 a month. Looking is always free, and backing only costs what you give.</p>
         </div>
 

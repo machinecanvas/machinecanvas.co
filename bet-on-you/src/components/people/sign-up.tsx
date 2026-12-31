@@ -52,15 +52,19 @@ export function useCode() {
       const a = await ask<{ token: string; name: string; email: string }>("account/check", { email: email.trim(), code });
       useGame.getState().signUp(a.name, a.email, a.token);
     }),
+    /** For someone signed in: the server's name for them, then the phone's. */
+    rename: (name: string) => attempt(async () => { useGame.getState().editAccount(await ask<{ name: string }>("account/rename", { name: name.trim() })); }),
+    /** Moves a signed-in account to a new email, once its code is right. */
+    move: (email: string, code: string) => attempt(async () => { useGame.getState().editAccount(await ask<{ email: string }>("account/move", { email: email.trim(), code })); }),
   };
 }
 
 /** Types in the code from the email. It sits inside a dialog. */
-export function CodeForm({ code: c, name, email, onDone, onBack }: { code: ReturnType<typeof useCode>; name: string; email: string; onDone?: () => void; onBack: () => void }) {
+export function CodeForm({ code: c, name, email, check = c.check, onDone, onBack }: { code: ReturnType<typeof useCode>; name: string; email: string; check?: (email: string, code: string) => Promise<boolean>; onDone?: () => void; onBack: () => void }) {
   const [typed, setTyped] = useState("");
   const [again, setAgain] = useState(false);
   return (
-    <form className="grid gap-4" onSubmit={async (e) => { e.preventDefault(); if (await c.check(email, typed)) onDone?.(); }}>
+    <form className="grid gap-4" onSubmit={async (e) => { e.preventDefault(); if (await check(email, typed)) onDone?.(); }}>
       <DialogTitle className="pr-10">Check your email</DialogTitle>
       <DialogDescription className="text-base text-chalk wrap-anywhere">We&apos;ve sent 6 numbers to {email.trim()}. They work for 10 minutes. No sign of them? Look in your junk.</DialogDescription>
       <div>
@@ -88,7 +92,7 @@ export function SignUp({ why, onDone, onClose }: { why: string; onDone?: () => v
   const ready = !!name.trim() && emailLooksRight(email) && adult && !code.busy;
   if (sent) return <CodeForm code={code} name={name} email={email} onDone={onDone} onBack={() => setSent(false)} />;
   return (
-    <form className="grid gap-4" onSubmit={async (e) => { e.preventDefault(); if (!ready) return; if (LIVE) setSent(await code.send(name, email)); else signUp(name, email); }}>
+    <form className="grid gap-4" onSubmit={async (e) => { e.preventDefault(); if (!ready) return; if (LIVE) return setSent(await code.send(name, email)); signUp(name, email); onDone?.(); }}>
       <DialogTitle className="pr-10">{why}</DialogTitle>
       <DialogDescription className="text-base text-chalk">Quick sign-up first. It&apos;s free, and you don&apos;t need a goal of your own.{LIVE && " Been here before? Use the same email."}</DialogDescription>
       <div>

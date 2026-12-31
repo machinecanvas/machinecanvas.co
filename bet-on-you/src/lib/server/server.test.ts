@@ -69,6 +69,30 @@ describe.skipIf(!url)("accounts and the list", () => {
     expect(await sql`select 1 from users`).toHaveLength(1);
   });
 
+  test("a name can be changed, but not to something rude", async () => {
+    const jo = await join("Jo");
+    expect(await call("account/rename", { name: " Joanna Smith " }, jo)).toMatchObject({ status: 200, name: "Joanna" });
+    expect((await call("account/rename", { name: "fuck" }, jo)).status).toBe(422);
+    expect((await call("account/rename", { name: "Sam" })).status).toBe(401);
+    expect((await sql`select name from users`)[0].name).toBe("Joanna");
+  });
+
+  test("an email only moves once its own code is typed in, and never onto someone else's", async () => {
+    const jo = await join("Jo");
+    await join("Dean");
+    const send = (email: string) => call("account/code", { email, name: "Jo", adult: true }, undefined, "2.2.2.2");
+    await send("new@example.com");
+    const code = codeFor("new@example.com");
+    expect((await call("account/move", { email: "new@example.com", code })).status).toBe(401);
+    expect((await call("account/move", { email: "new@example.com", code: code === "111111" ? "222222" : "111111" }, jo)).status).toBe(401);
+    expect(await call("account/move", { email: "new@example.com", code }, jo)).toMatchObject({ status: 200, email: "new@example.com" });
+    expect(sent.at(-1)).toMatchObject({ to: "jo@example.com", subject: "Your Bet On You email was changed" });
+    expect((await sql`select name from users where email = 'new@example.com'`)[0].name).toBe("Jo");
+    await send("dean@example.com");
+    expect((await call("account/move", { email: "dean@example.com", code: codeFor("dean@example.com") }, jo)).status).toBe(409);
+    expect(await sql`select 1 from users`).toHaveLength(2);
+  });
+
   test("turns away under 18s, bad emails and rude names", async () => {
     for (const bad of [{ adult: false }, { email: "jo@example" }, { name: " " }, { name: "fuck" }]) {
       expect((await call("account/code", { email: "jo@example.com", name: "Jo", adult: true, ...bad })).status).toBeGreaterThanOrEqual(400);

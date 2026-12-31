@@ -87,6 +87,8 @@ interface GameState extends GameData {
   toggleNeed: (goalId: string, index: number) => void;
   countAiPlan: () => void;
   signUp: (name: string, email: string, token?: string) => void;
+  /** Only for someone who has signed up. Their name changes everywhere it shows. */
+  editAccount: (change: { name?: string; email?: string }) => void;
   forgetAccount: () => void;
   saveProfile: (profile: Profile) => void;
   pledge: (personId: string, pounds: number) => void;
@@ -291,7 +293,9 @@ export const useGame = create<GameState>()(
       countAiPlan: () => set((s) => ({ aiPlans: [...s.aiPlans.filter((d) => d > addDays(s.today, -30)), s.today] })),
       forgetAccount: () => set({ account: null }),
       signUp: (name, email, token) =>
-        set((s) => ({ account: { name: name.trim(), email: email.trim(), on: s.today, token }, settings: { ...s.settings, name: s.settings.name || name.trim() } })),
+        set((s) => ({ account: { name: name.trim(), email: email.trim(), on: s.today, token }, settings: { ...s.settings, name: s.isDemo ? s.settings.name : name.trim() } })),
+      editAccount: (change) =>
+        set((s) => (s.account ? { account: { ...s.account, ...change }, settings: { ...s.settings, name: s.isDemo ? s.settings.name : (change.name ?? s.settings.name) } } : {})),
       saveProfile: (profile) => set({ profile }),
       pledge: (personId, pounds) =>
         set((s) => ({ pledges: { ...s.pledges, [personId]: addPounds(s.pledges[personId] ?? 0, pounds) } })),

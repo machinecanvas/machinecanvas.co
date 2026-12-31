@@ -9,11 +9,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { aiAvailable, isApp } from "@/lib/native";
-import { ask, LIVE, sayWhy, usePeople } from "@/lib/live";
+import { ask, LIVE } from "@/lib/live";
 import { useGame } from "@/lib/store";
 import { legsOn } from "@/lib/engine";
 import type { Goal } from "@/lib/types";
 import { useGameView } from "@/lib/use-game-view";
+import { AccountPanel } from "./account";
 import { CoachStyle, WakeUp } from "./about-you";
 import { StretchEditor } from "./stretch-editor";
 import { legsAreValid, type DraftLeg } from "./leg-editor";
@@ -21,27 +22,14 @@ import { RewardEditor, rewardsAreValid } from "./reward-editor";
 
 export function SettingsPanel() {
   const router = useRouter();
-  const { settings, account, rewards: savedRewards, rules: savedRules, saveRewards, archiveGoal, updateSettings, forgetAccount, saveProfile, profile, reset } = useGame();
+  const { settings, account, rewards: savedRewards, rules: savedRules, saveRewards, archiveGoal, updateSettings, reset } = useGame();
   const { active, today } = useGameView();
   const [editing, setEditing] = useState<Goal | null>(null);
-  const [note, setNote] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ title: string; body: string; action: string; run: () => void } | null>(null);
 
   return (
     <div className="grid gap-10">
-      <section>
-        <h2 className="text-3xl">You</h2>
-        <Label htmlFor="name" className="mt-3 mb-2 block text-base font-bold">First name</Label>
-        <Input id="name" value={settings.name} maxLength={24} autoComplete="given-name" onChange={(e) => updateSettings({ name: e.target.value })} className="max-w-sm bg-felt" />
-        {account && <p className="mt-3 wrap-anywhere text-chalk-dim">Signed up with {account.email}.</p>}
-        {LIVE && account?.token && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => { void ask("account/signout").catch(() => {}); forgetAccount(); }}>Sign out</Button>
-            <Button variant="ghost" onClick={() => setConfirm({ title: "Delete your account?", body: "This takes you off the list and deletes your profile, email and backing from our server. It can't be undone. Your goals and diary stay on this phone. If you've emailed us photos, reply to that email and we'll delete those too.", action: "Delete my account", run: () => void ask("account/delete").then(() => { forgetAccount(); if (profile) saveProfile({ ...profile, listed: false }); setNote("Your account's been deleted."); void usePeople.getState().load(); }, (e) => setNote(sayWhy(e))) })}>Delete my account</Button>
-          </div>
-        )}
-        {note && <p className="mt-3" role="status">{note}</p>}
-      </section>
+      <AccountPanel />
 
       <section>
         <h2 className="text-3xl">Your goals</h2>

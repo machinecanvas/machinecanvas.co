@@ -59,7 +59,9 @@ function Wizard({ onDone }: { onDone: () => void }) {
   const introduce = async () => {
     const known = saved.account?.token && saved.account.email === email.trim().toLowerCase();
     if (LIVE && !known) return setCoding(await code.send(name, email));
-    saved.signUp(name, email, saved.account?.token);
+    if (LIVE && name.trim() !== saved.account?.name) {
+      if (!(await code.rename(name))) return;
+    } else if (!LIVE) saved.signUp(name, email);
     go(1);
   };
   // Someone adding another goal has already introduced themselves.
