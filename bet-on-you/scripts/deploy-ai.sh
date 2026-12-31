@@ -39,7 +39,8 @@ if [ -n "${DATABASE_URL:-}" ] && [ -n "${RESEND_API_KEY:-}" ]; then
   secret RESEND_API_KEY "$RESEND_API_KEY"
   [ -z "${REPORTS_TO:-}" ] || secret REPORTS_TO "$REPORTS_TO"
   [ -z "${PROOF_TO:-}" ] || secret PROOF_TO "$PROOF_TO"
-  printf 'Bet On You <hello@machinecanvas.co>' | vc env add MAIL_FROM --environment production --no-sensitive --force --yes --project "$PROJECT"
+  # Resend's own test address, which only reaches the email the Resend account was opened with. Swap it once there's a verified domain.
+  printf 'Bet On You <onboarding@resend.dev>' | vc env add MAIL_FROM --environment production --no-sensitive --force --yes --project "$PROJECT"
 else
   echo "Left off: DATABASE_URL and RESEND_API_KEY aren't both there yet."
 fi
