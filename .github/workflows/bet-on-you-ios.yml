@@ -1,0 +1,73 @@
+name: Bet On You iPhone build
+
+# Builds the app and its widget, draws the widget, and opens the app on a simulated iPhone.
+# No Apple account is used, and nothing is uploaded to Apple or published.
+on:
+  pull_request:
+    paths:
+      - "bet-on-you/**"
+      - ".github/workflows/bet-on-you-ios.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bet-on-you-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: bet-on-you
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: bet-on-you/package-lock.json
+      - run: npm ci
+      - name: Bundle the screens
+        run: npm run build:app
+      - name: Start a simulated iPhone
+        run: |
+          PHONE=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))] | last | .udid')
+          echo "PHONE=$PHONE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$PHONE"
+      - name: Draw the widget
+        run: |
+          mkdir -p "$RUNNER_TEMP/look"
+          swiftc scripts/widget-check/main.swift ios/App/BetWidget/{Days,Face}.swift -o "$RUNNER_TEMP/widget-check"
+          "$RUNNER_TEMP/widget-check" "$RUNNER_TEMP/look"
+      - name: Build with Xcode
+        if: ${{ !cancelled() }}
+        id: xcode
+        run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual build \
+            | grep -E "error:|warning: .*App/|BUILD|Resolved|failed"
+      - name: Open it on a simulated iPhone
+        if: ${{ !cancelled() && steps.xcode.outcome == 'success' }}
+        run: |
+          APP="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/App.app"
+          test -f "$APP/PrivacyInfo.xcprivacy"
+          test -d "$APP/PlugIns/BetWidget.appex"
+          scripts/open-on-simulator.sh "$APP" "$PHONE" "$RUNNER_TEMP/look"
+      - name: Make the release archive
+        if: ${{ !cancelled() && steps.xcode.outcome == 'success' }}
+        run: scripts/archive.sh "$RUNNER_TEMP/App.xcarchive" "1.$GITHUB_RUN_NUMBER"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: iphone-look
+          path: ${{ runner.temp }}/look
+          if-no-files-found: ignore
+          retention-days: 14
