@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { aiAvailable, isApp } from "@/lib/native";
+import { PEOPLE } from "@/lib/edition";
 import { ask, LIVE } from "@/lib/live";
 import { useGame } from "@/lib/store";
 import { legsOn } from "@/lib/engine";
@@ -20,6 +21,19 @@ import { StretchEditor } from "./stretch-editor";
 import { legsAreValid, type DraftLeg } from "./leg-editor";
 import { RewardEditor, rewardsAreValid } from "./reward-editor";
 
+/** The server has the two web pages, so a build without one, like the preview, has no links to them. */
+const HELP = process.env.NEXT_PUBLIC_API_URL;
+
+function Name() {
+  const { settings, updateSettings } = useGame();
+  return (
+    <section>
+      <Label htmlFor="name" className="mb-3 block font-heading text-3xl font-normal">Your first name</Label>
+      <Input id="name" value={settings.name} maxLength={24} autoComplete="given-name" onChange={(e) => updateSettings({ name: e.target.value })} className="max-w-sm bg-felt" />
+    </section>
+  );
+}
+
 export function SettingsPanel() {
   const router = useRouter();
   const { settings, account, rewards: savedRewards, rules: savedRules, saveRewards, archiveGoal, updateSettings, reset } = useGame();
@@ -29,7 +43,7 @@ export function SettingsPanel() {
 
   return (
     <div className="grid gap-10">
-      <AccountPanel />
+      {PEOPLE ? <AccountPanel /> : <Name />}
 
       <section>
         <h2 className="text-3xl">Your goals</h2>
@@ -71,11 +85,11 @@ export function SettingsPanel() {
         </section>
       )}
 
-      <section>
+      {PEOPLE && <section>
         <h2 className="text-3xl">What it costs</h2>
         <p className="mt-2 text-chalk-dim">This app is free for 14 days, then it&apos;s £1.99 a month or £12.99 a year. Looking is always free, and backing only costs what you give.</p>
         <Link href="/plus" className={buttonVariants({ variant: "outline", className: "mt-3" })}>See prices</Link>
-      </section>
+      </section>}
 
       <section>
         <h2 className="text-3xl">Your data</h2>
@@ -86,8 +100,18 @@ export function SettingsPanel() {
             <p className="mt-1 text-sm text-chalk-dim">Sends Anthropic your goal, your answers to the quick questions, and the time you can give, only when you tap Make my plan. Never your name, rewards, evidence or history. Anthropic may keep it for 30 days.</p>
           </div>
         )}
-        <Button variant="destructive" className="mt-3" onClick={() => setConfirm({ title: "Clear everything?", body: "This deletes your goals, history, streak, payouts, evidence and sign-up details from this device. It can't be undone." + (LIVE && account?.token ? " It signs you out, but your account stays until you delete it." : ""), action: "Clear everything", run: () => { if (LIVE && account?.token) void ask("account/signout").catch(() => {}); reset(); router.push("/"); } })}>Clear everything</Button>
+        <Button variant="destructive" className="mt-3" onClick={() => setConfirm({ title: "Clear everything?", body: `This deletes your goals, history, streak, payouts, evidence${PEOPLE ? " and sign-up details" : ""} from this device. It can't be undone.` + (LIVE && account?.token ? " It signs you out, but your account stays until you delete it." : ""), action: "Clear everything", run: () => { if (LIVE && account?.token) void ask("account/signout").catch(() => {}); reset(); router.push("/"); } })}>Clear everything</Button>
       </section>
+
+      {HELP && (
+        <section>
+          <h2 className="text-3xl">Help and privacy</h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href={`${HELP}/support`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline" })}>Get help</a>
+            <a href={`${HELP}/privacy`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline" })}>Privacy policy</a>
+          </div>
+        </section>
+      )}
 
       <Dialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
         <DialogContent className="p-6">

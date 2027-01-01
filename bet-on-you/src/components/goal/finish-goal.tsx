@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { effort, timeUp } from "@/lib/check-in";
 import { formatDay } from "@/lib/dates";
+import { PEOPLE } from "@/lib/edition";
 import { play } from "@/lib/sound";
 import { useGame } from "@/lib/store";
 import type { Goal } from "@/lib/types";
@@ -59,7 +60,7 @@ export function FinishOverlay() {
   useEffect(() => { if (finished) play("fanfare"); }, [finished]);
   if (!goal) return null;
   const { steps, days: showed, minutes } = effort(goal.id, days);
-  const pot = profile?.goalId === goal.id && profile.stage && !profile.claim && profile.listed;
+  const pot = PEOPLE && profile?.goalId === goal.id && profile.stage && !profile.claim && profile.listed;
   const leave = (to: string) => { seeFinish(); router.push(to); };
   return (
     <Dialog open onOpenChange={(open) => !open && seeFinish()}>

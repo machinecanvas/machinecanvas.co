@@ -13,6 +13,12 @@ Then open http://localhost:3000. "See a demo" on the first screen loads eleven d
 
 `npm test`, `npm run lint`, `npm run typecheck` and `npm run build` are the checks.
 
+## Version 1 and the People version
+
+Version 1, for the App Store, is the goal app alone: free, no accounts, nobody else's goals, no pots and no prices. `src/lib/edition.ts` decides. Set `NEXT_PUBLIC_PEOPLE=1` when building to bring the rest back, and `NEXT_PUBLIC_ACCOUNTS=1` as well for the real list instead of samples. Those screens are `page.people.tsx` files, which version 1 doesn't build. Before shipping the People version, put name, email and user ID back in `PrivacyInfo.xcprivacy`, and update the privacy policy and store answers.
+
+The privacy policy and help pages are `src/app/privacy` and `src/app/support`, on the server. They stay off until `COMPANY_DETAILS` and `SUPPORT_EMAIL` are in the `ai-server` environment.
+
 ## How the game works
 
 | Thing | Rule |
@@ -73,7 +79,7 @@ In Xcode, choose your team under Signing & Capabilities, pick a phone, and press
 - **Prices:** `src/lib/plus.ts` holds proposed prices and the 14-day trial. The trial counts down, but nothing is on sale or locked until StoreKit is added.
 - **Widget:** `ios/App/BetWidget`. `src/lib/widget.ts` works out two weeks of days and the app leaves them in an App Group folder, `group.com.machinecanvas.betonyou`, so the widget changes at midnight by itself. Xcode registers the group when you choose your team for both targets.
 - **App ID:** `com.machinecanvas.betonyou`, in `capacitor.config.ts` and the Xcode project. It can't change once the app is uploaded to App Store Connect.
-- **Before submitting:** a privacy policy page, screenshots, the age-rating questions, and an update to `PrivacyInfo.xcprivacy` if what's collected changes.
+- **Submitting:** `docs/app-store.md` has the listing, the privacy and age answers, and the reviewer's note. The pictures are in `docs/store/`.
 
 ### TestFlight
 
@@ -105,7 +111,7 @@ ANTHROPIC_API_KEY=...
 
 ## Accounts
 
-The server holds accounts and the real People list. It's on in TestFlight builds. A build without `NEXT_PUBLIC_ACCOUNTS=1`, such as the preview, keeps using samples and never asks for a code.
+The server holds accounts and the real People list. Version 1 doesn't use it. A build without `NEXT_PUBLIC_ACCOUNTS=1`, such as the preview, keeps using samples and never asks for a code.
 
 - **Signing up:** first name, email and an over-18 tick, then a 6-number code by email. It works once, for 10 minutes and 5 tries. The server keeps only scrambled codes and sign-in tokens.
 - **Your account** is at the top of Settings, with links from the front page, People and Your profile. It's where someone signs up, signs back in, changes their name or email, signs out or deletes everything. A new email only counts once its own code is typed in, and the old address is told.
@@ -116,10 +122,10 @@ The server holds accounts and the real People list. It's on in TestFlight builds
 - **Keeping it safe:** rude words, links and phone numbers are refused. People can report and block. Three reports from different people take someone off the list until `hidden_at` is cleared in the database.
 - **Database:** Postgres on Neon, set up by `db/schema.sql`.
 - **Email:** Resend, from its test address `onboarding@resend.dev` for now. That only reaches the email the Resend account was opened with, so nobody else can sign up yet. Letting others in needs a domain that's been bought and verified in Resend, then `MAIL_FROM` changed in `scripts/deploy-ai.sh`. `machinecanvas.co` wasn't registered to anyone when checked on 30 December 2026.
-- **Switching on:** add `DATABASE_URL`, `RESEND_API_KEY`, `REPORTS_TO` and `PROOF_TO` to the `ai-server` environment, run the `ai-server` label. `bet-on-you-testflight.yml` sets `NEXT_PUBLIC_ACCOUNTS: "1"`.
+- **Switching on:** add `DATABASE_URL`, `RESEND_API_KEY`, `REPORTS_TO` and `PROOF_TO` to the `ai-server` environment, run the `ai-server` label, then build with `NEXT_PUBLIC_PEOPLE` and `NEXT_PUBLIC_ACCOUNTS` both set to 1.
 - **Testing:** `TEST_DATABASE_URL=postgres://… npm test` runs the server tests against a throwaway database, which is wiped each time. Without it they're skipped.
 
-## Still simulated
+## Still simulated in the People version
 
 - **People.** Your goal goes on a profile with four answers and a stage: what you'll have done in 60 days. Other people can put £2 to £999,999 behind that stage. Finish it on time and you get all of its pot, up to a week late and you get half, and the rest goes to a good cause. Then you set the next stage, with an empty pot. Each stage has one 14-day pause. Anyone can look without signing up. Backing or placing a goal asks for a first name, an email and an over-18 tick. Until accounts are switched on this is a working mock-up: the people and backers are samples in `src/lib/people.ts`, pledges are saved on the device, and no payment is taken. Going live needs accounts switched on, a charity that has agreed, and a payment company. The plan is Stripe Connect. It holds money for 90 days at most in the UK, and a stage with its pause and a late week comes to 81, which leaves 9 to check proof and pay. Stripe hasn't been asked yet: crowdfunding needs its approval, and its UK fee for paying people out needs confirming.
 - **Fees.** Backers are meant to cover the card fee on top of what they give, such as "£10 + 35p fee". It isn't on the pay screen yet, because Apple and a solicitor need to agree it. When it is, it goes in the terms and conditions and on the pay screen, as the full price has to be shown before someone pays.

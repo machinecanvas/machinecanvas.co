@@ -11,7 +11,7 @@ await build({
   root: here,
   publicDir: false,
   logLevel: "error",
-  define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_API_URL": '""', "process.env.NEXT_PUBLIC_ACCOUNTS": '""', "process.env.NEXT_PUBLIC_VOICE_PATH": '"./voice"' },
+  define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_API_URL": '""', "process.env.NEXT_PUBLIC_ACCOUNTS": '""', "process.env.NEXT_PUBLIC_PEOPLE": JSON.stringify(process.env.NEXT_PUBLIC_PEOPLE ?? ""), "process.env.NEXT_PUBLIC_VOICE_PATH": '"./voice"' },
   resolve: { alias: { "next/link": `${here}/next.tsx`, "next/navigation": `${here}/next.tsx`, "@": `${app}/src` } },
   plugins: [{
     name: "no-ai-server",

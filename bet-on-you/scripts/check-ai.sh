@@ -15,6 +15,8 @@ HOME_PAGE=$(code "$URL/"); echo "Home page: $HOME_PAGE"
 STRANGER=$(code -d '{}' "$URL/api/plan"); echo "Stranger: $STRANGER"
 [ "$STRANGER" = 403 ] || { echo "Strangers should be refused"; exit 1; }
 
+echo "Privacy page: $(code "$URL/privacy"), help page: $(code "$URL/support") (503 means COMPANY_DETAILS or SUPPORT_EMAIL is missing)"
+
 # Only the count is printed, as these logs are public.
 LIST=$(mktemp)
 ACCOUNTS=$(curl -sS --max-time 20 -o "$LIST" -w '%{http_code}' -H 'Origin: capacitor://localhost' -H 'Content-Type: application/json' -d '{}' "$URL/api/people/list")

@@ -6,11 +6,17 @@ import { FinishOverlay } from "@/components/goal/finish-goal";
 import { WinOverlay } from "@/components/payouts/win-overlay";
 import { LevelUp } from "@/components/drip/level-up";
 import { Opening } from "@/components/you/opening";
+import { PEOPLE } from "@/lib/edition";
 import { setSound } from "@/lib/sound";
 import { STORAGE_KEY, useGame } from "@/lib/store";
 import { usePeopleSync } from "@/components/people/use-people-sync";
 import { usePhoneSync } from "./use-phone-sync";
 import { useMorningBell } from "./use-morning-bell";
+
+function PeopleSync() {
+  usePeopleSync();
+  return null;
+}
 
 /** Loads the saved game, keeps "today" right past midnight, and keeps tabs in step. */
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -37,7 +43,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useMorningBell();
   usePhoneSync();
-  usePeopleSync();
 
   return (
     <MotionConfig reducedMotion="user">
@@ -46,6 +51,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       <FinishOverlay />
       <LevelUp />
       <Opening />
+      {PEOPLE && <PeopleSync />}
     </MotionConfig>
   );
 }

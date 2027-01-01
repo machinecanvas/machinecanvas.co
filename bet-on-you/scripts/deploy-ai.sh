@@ -31,6 +31,11 @@ fi
 echo "3. Key"
 printf %s "$ANTHROPIC_API_KEY" | vc env add ANTHROPIC_API_KEY --environment production --sensitive --force --yes --project "$PROJECT"
 
+# Shown on /privacy and /support, which stay off until both are there.
+for NAME in COMPANY_DETAILS SUPPORT_EMAIL; do
+  [ -z "${!NAME:-}" ] || printf %s "${!NAME}" | vc env add "$NAME" --environment production --sensitive --force --yes --project "$PROJECT"
+done
+
 echo "4. Accounts"
 if [ -n "${DATABASE_URL:-}" ] && [ -n "${RESEND_API_KEY:-}" ]; then
   psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -f db/schema.sql

@@ -23,8 +23,9 @@ import { HORIZONS, hoursBy } from "@/lib/road";
 import { cn } from "@/lib/utils";
 import { Flaps } from "@/components/board/price-board";
 import { Road } from "@/components/board/road";
-import { CodeForm, SignUpFields, useCode } from "@/components/people/sign-up";
+import { Adult, CodeForm, SignUpFields, useCode } from "@/components/people/sign-up";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { PEOPLE } from "@/lib/edition";
 import { LIVE } from "@/lib/live";
 import { emailLooksRight } from "@/lib/account";
 import { CoachStyle, WakeUp } from "./about-you";
@@ -57,6 +58,8 @@ function Wizard({ onDone }: { onDone: () => void }) {
   const code = useCode();
   const [coding, setCoding] = useState(false);
   const introduce = async () => {
+    // The name is saved with the goal, at the end.
+    if (!PEOPLE) return go(1);
     const known = saved.account?.token && saved.account.email === email.trim().toLowerCase();
     if (LIVE && !known) return setCoding(await code.send(name, email));
     if (LIVE && name.trim() !== saved.account?.name) {
@@ -134,11 +137,11 @@ function Wizard({ onDone }: { onDone: () => void }) {
     if (!plan) return;
     saved.placeGoal(name.trim(), { ...plan, statement: plan.statement.trim() }, goal.trim(), months, opening, addDays(saved.today, startIn), rewards, rules);
     // The first dream is the ultimate one, so its profile comes next.
-    router.push(saved.profile && !saved.isDemo ? "/" : "/me");
+    router.push(!PEOPLE || (saved.profile && !saved.isDemo) ? "/" : "/me");
     onDone();
   };
 
-  const canGo = [name.trim().length > 0 && emailLooksRight(email) && adult && !code.busy, goal.trim().length >= 3, !busy, !!plan && plan.statement.trim().length >= 3 && legsAreValid(plan.legs), rewardsAreValid(rewards), true][step];
+  const canGo = [name.trim().length > 0 && (!PEOPLE || emailLooksRight(email)) && adult && !code.busy, goal.trim().length >= 3, !busy, !!plan && plan.statement.trim().length >= 3 && legsAreValid(plan.legs), rewardsAreValid(rewards), true][step];
   const next = [introduce, toQuestions, compile, () => go(4), () => go(5), place][step];
   const nextLabel = [code.busy && !coding ? "Sending your code…" : "That's me", "Next", busy ? "Making your plan…" : "Make my plan", "Set my rewards", "Check the slip", "Place bet"][step];
 
@@ -161,10 +164,10 @@ function Wizard({ onDone }: { onDone: () => void }) {
           <>
             <Drip mood="cheer" className="float-right w-24 sm:w-32" />
             <h1 className="text-6xl sm:text-7xl">This one&apos;s about you</h1>
-            <p className="mt-3 max-w-[60ch] text-lg text-chalk-dim">Tell Drip who you are. No password, and your first 14 days are free.</p>
+            <p className="mt-3 max-w-[60ch] text-lg text-chalk-dim">{PEOPLE ? "Tell Drip who you are. No password, and your first 14 days are free." : "Tell Drip who you are. No sign-up, and your name stays on this phone."}</p>
             <Label htmlFor="name" className="mt-8 mb-2 block text-base font-bold">Your first name</Label>
             <Input id="name" value={name} maxLength={24} autoComplete="given-name" onChange={(e) => setName(e.target.value)} className="mb-5 max-w-sm bg-felt" />
-            <SignUpFields email={email} adult={adult} onEmail={setEmail} onAdult={setAdult} />
+            {PEOPLE ? <SignUpFields email={email} adult={adult} onEmail={setEmail} onAdult={setAdult} /> : <Adult adult={adult} onAdult={setAdult} />}
             {code.error && !coding && <p className="mt-2 text-destructive" role="alert">{code.error}</p>}
             <div className="mt-6"><CoachStyle /></div>
           </>

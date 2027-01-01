@@ -20,12 +20,16 @@ export function SignUpFields({ email, adult, onEmail, onAdult }: FieldsProps) {
       <Label htmlFor="email" className="mb-2 block text-base font-bold">Your email</Label>
       <Input id="email" type="email" inputMode="email" autoComplete="email" maxLength={254} value={email} onBlur={() => setLeft(true)} onChange={(e) => onEmail(e.target.value)} aria-invalid={wrong} aria-describedby="email-help" className="max-w-sm bg-felt" />
       <p id="email-help" className="mt-2 text-sm text-chalk-dim" role="status">{wrong ? "That doesn't look like an email address." : LIVE ? "We'll send a code to check it's you. Nobody else sees it." : "Preview: it stays on this device and nothing is sent."}</p>
-      <Label htmlFor="adult" className="mt-3 flex min-h-11 items-center gap-3 text-base font-bold">
-        <input id="adult" type="checkbox" checked={adult} onChange={(e) => onAdult(e.target.checked)} className="size-6 shrink-0 accent-slip" /> I&apos;m 18 or over
-      </Label>
+      <Adult adult={adult} onAdult={onAdult} />
     </div>
   );
 }
+
+export const Adult = ({ adult, onAdult }: Pick<FieldsProps, "adult" | "onAdult">) => (
+  <Label htmlFor="adult" className="mt-3 flex min-h-11 items-center gap-3 text-base font-bold">
+    <input id="adult" type="checkbox" checked={adult} onChange={(e) => onAdult(e.target.checked)} className="size-6 shrink-0 accent-slip" /> I&apos;m 18 or over
+  </Label>
+);
 
 /** Sends a code, then checks it. Only used in a build with a server behind it. */
 export function useCode() {

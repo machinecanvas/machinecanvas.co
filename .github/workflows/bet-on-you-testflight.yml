@@ -37,8 +37,7 @@ jobs:
         env:
           # The AI server, from bet-on-you-ai.yml. An address, not a secret.
           NEXT_PUBLIC_API_URL: https://bet-on-you-ai.vercel.app
-          # Real accounts and the real People list, with practice money.
-          NEXT_PUBLIC_ACCOUNTS: "1"
+          # Version 1 has no People list, pots or accounts. To test them, add NEXT_PUBLIC_PEOPLE and NEXT_PUBLIC_ACCOUNTS, both "1".
       # A tar keeps the links between folders that Xcode follows.
       - run: tar -czf "$RUNNER_TEMP/project.tgz" ios node_modules/@capacitor/{ios,geolocation,haptics,local-notifications,preferences}
       - uses: actions/upload-artifact@v6

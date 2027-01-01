@@ -3,6 +3,7 @@ import { PriceBoard } from "@/components/board/price-board";
 import { DaySlip } from "@/components/slip/day-slip";
 import { CheckInCard } from "@/components/goal/check-in-card";
 import { TimeUp } from "@/components/goal/finish-goal";
+import { PEOPLE } from "@/lib/edition";
 import { MorningLine } from "@/components/slip/morning-line";
 import { QuietDay } from "@/components/slip/quiet-day";
 
@@ -25,8 +26,8 @@ export default function SlipPage() {
           <CheckInCard />
         </div>
         <div className="grid min-w-0 gap-5 [&>*]:min-w-0">
-          <PotCard />
-          <TrialCard />
+          {PEOPLE && <PotCard />}
+          {PEOPLE && <TrialCard />}
           <PriceBoard />
           <LevelBar />
           <div className="grid gap-4"><RitualCard /><PracticeCards /></div>

@@ -4,16 +4,17 @@ import { CalendarRange, Settings, Snowflake, Ticket, Trophy, Users, type LucideI
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Flame } from "@/components/flame";
+import { PEOPLE } from "@/lib/edition";
 import { useGame } from "@/lib/store";
 import { useGameView } from "@/lib/use-game-view";
 import { cn } from "@/lib/utils";
 import { Landing } from "./landing";
 
-/** The five main places. "also" lists the screens that sit inside each one. */
+/** The main places. "also" lists the screens that sit inside each one. */
 const NAV: { href: string; label: string; icon: LucideIcon; also: string[] }[] = [
   { href: "/", label: "Today", icon: Ticket, also: ["/live"] },
   { href: "/week", label: "Diary", icon: CalendarRange, also: [] },
-  { href: "/people", label: "People", icon: Users, also: ["/me"] },
+  ...(PEOPLE ? [{ href: "/people", label: "People", icon: Users, also: ["/me"] }] : []),
   { href: "/ritual", label: "Ritual", icon: Snowflake, also: ["/daydream", "/move", "/evidence"] },
   { href: "/payouts", label: "Wins", icon: Trophy, also: ["/form"] },
 ];
@@ -76,7 +77,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="mx-auto max-w-6xl overflow-x-clip px-4 pt-6 pb-28 lg:px-8 lg:pb-12">{children}</main>
       </div>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t-4 border-rail bg-felt pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t-4 border-rail bg-felt pb-[env(safe-area-inset-bottom)] lg:hidden">
         {NAV.map(({ also, ...n }) => <NavLink key={n.href} {...n} active={path === n.href || also.includes(path)} badge={n.href === "/payouts" ? ready.length : 0} />)}
       </nav>
     </div>

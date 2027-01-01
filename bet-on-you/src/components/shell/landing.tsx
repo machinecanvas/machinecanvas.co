@@ -6,6 +6,7 @@ import { buttonVariants, Button } from "@/components/ui/button";
 import { Drip } from "@/components/drip/drip";
 import { PenTick } from "@/components/slip/pen-tick";
 import { Stamp } from "@/components/slip/stamp";
+import { PEOPLE } from "@/lib/edition";
 import { useSignedUp } from "@/lib/live";
 import { useGame } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -43,9 +44,9 @@ export function Landing() {
               <Button size="lg" variant="ghost" className="border-slip-ink hover:bg-slip-shade hover:text-slip-ink" onClick={() => { loadDemo(); router.push("/"); }}>See a demo</Button>
             )}
           </div>
-          <Link href="/people" className="mt-5 inline-flex min-h-11 items-center text-lg font-bold underline underline-offset-4">Just looking? See who&apos;s going for it</Link>
-          {!signedUp && <Link href="/settings" className="flex min-h-11 w-fit items-center text-lg font-bold underline underline-offset-4">Sign up or sign in</Link>}
-          <p className="mt-2 text-slip-dim">This app is free for 14 days, then it&apos;s £1.99 a month. Looking is always free, and backing only costs what you give.</p>
+          {PEOPLE && <Link href="/people" className="mt-5 inline-flex min-h-11 items-center text-lg font-bold underline underline-offset-4">Just looking? See who&apos;s going for it</Link>}
+          {PEOPLE && !signedUp && <Link href="/settings" className="flex min-h-11 w-fit items-center text-lg font-bold underline underline-offset-4">Sign up or sign in</Link>}
+          <p className={cn("max-w-[48ch] text-slip-dim", PEOPLE ? "mt-2" : "mt-6")}>{PEOPLE ? "This app is free for 14 days, then it's £1.99 a month. Looking is always free, and backing only costs what you give." : "Free, and no money is ever involved. You can't place a real bet or win cash here. The only thing you put in is effort."}</p>
         </div>
 
         <div className="relative mx-auto mt-28 w-full max-w-sm rotate-3" style={PAPER} aria-hidden>

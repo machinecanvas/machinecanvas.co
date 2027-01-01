@@ -41,6 +41,8 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           REPORTS_TO: ${{ secrets.REPORTS_TO }}
           PROOF_TO: ${{ secrets.PROOF_TO }}
+          COMPANY_DETAILS: ${{ secrets.COMPANY_DETAILS }}
+          SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
         run: scripts/deploy-ai.sh
 
   # Holds no keys, so it needs no approval. The "ai-check" label runs it alone.
